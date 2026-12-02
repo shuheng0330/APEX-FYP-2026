@@ -83,6 +83,6 @@ Keep technical package names, API routes, artifact IDs and migration history sta
 - Assistance Rejection: a reasoned HR rejection remains recorded; a new request is
   allowed only while the original eligibility rules still hold.
 
-CLAUDE.md and CONTEXT.md remain tracked pending teammate agreement. CLAUDE.md
-duplicates the old guide; these workflow terms preserve CONTEXT.md's useful content.
+The former CLAUDE.md and CONTEXT.md are preserved privately following teammate
+agreement. This is the single maintained agent guide; workflow terms are kept here.
 Use the current README/SETUP for operational instructions, not historical rollout notes.

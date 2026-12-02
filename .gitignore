@@ -39,6 +39,8 @@ frontend/CLAUDE.md
 frontend/docs/
 
 # Historical documents retained locally after approved untracking.
+/CLAUDE.md
+/CONTEXT.md
 /backend/HELP.md
 /frontend/src/app/pages/annual-review-period/attitude-configuration-correction-plan.md
 /frontend/src/app/pages/annual-review-period/attitude-configuration-manual-uat.md
