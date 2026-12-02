@@ -1,0 +1,337 @@
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/service/GeminiClient.java b/backend/src/main/java/com/tbm/careerpathlearning/service/GeminiClient.java
+index 322cf2b..d0f0536 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/service/GeminiClient.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/service/GeminiClient.java
+@@ -42,6 +42,18 @@ public class GeminiClient {
+ 
+     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
+ 
++    public enum ResponseStage { EXTRACTION, VALIDATION }
++    public enum ResponseRejectionReason {
++        RESPONSE_TEXT_EMPTY, RESPONSE_TEXT_TOO_LARGE, JSON_INVALID, SCHEMA_INVALID,
++        STATEMENT_TOO_LARGE, EVIDENCE_REFERENCE_INVALID, UNSUPPORTED_NUMBER,
++        OUTCOME_CONTENT, WORD_LIMIT, MISSING_LIMITATION, HISTORY_COMPARABILITY, VALIDATION_FAILURE
++    }
++
++    public static AppraisalProviderException rejectedResponse(ResponseStage stage, ResponseRejectionReason reason) {
++        log.warn("Appraisal insight response rejected: stage={} reason={}", stage, reason);
++        return new AppraisalProviderException("INVALID_RESPONSE");
++    }
++
+     private static final int MAX_ATTEMPTS = 4;
+ 
+     /** Added to a prompt only when personal data in it is hidden behind labels (FR-06-17). */
+@@ -109,7 +121,8 @@ public class GeminiClient {
+                 if (!part.path("thought").asBoolean(false) && part.path("text").isTextual())
+                     output.append(part.path("text").asText());
+             }
+-            if (output.isEmpty() || output.length() > 30000) throw new AppraisalProviderException("INVALID_RESPONSE");
++            if (output.isEmpty()) throw rejectedResponse(ResponseStage.EXTRACTION, ResponseRejectionReason.RESPONSE_TEXT_EMPTY);
++            if (output.length() > 30000) throw rejectedResponse(ResponseStage.EXTRACTION, ResponseRejectionReason.RESPONSE_TEXT_TOO_LARGE);
+             return output.toString();
+         } catch (AppraisalProviderException safe) {
+             if (dispatched) coordination.providerFailure();
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplate.java b/backend/src/main/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplate.java
+index 9f22caa..4a84d2b 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplate.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplate.java
+@@ -1,11 +1,15 @@
+ package com.tbm.careerpathlearning.service.appraisalinsight;
+ 
+ import com.fasterxml.jackson.core.JsonParser;
++import com.fasterxml.jackson.core.JsonParseException;
+ import com.fasterxml.jackson.databind.*;
+ import com.tbm.careerpathlearning.aspect.MetadataOnlyLogging;
+ import com.tbm.careerpathlearning.dto.AppraisalInsightDto.*;
+ import com.tbm.careerpathlearning.exception.BadRequestException;
+ import com.tbm.careerpathlearning.service.GeminiClient.AppraisalProviderException;
++import com.tbm.careerpathlearning.service.GeminiClient;
++import com.tbm.careerpathlearning.service.GeminiClient.ResponseStage;
++import com.tbm.careerpathlearning.service.GeminiClient.ResponseRejectionReason;
+ import org.springframework.core.io.ClassPathResource;
+ import org.springframework.stereotype.Component;
+ import java.nio.charset.StandardCharsets;
+@@ -27,9 +31,21 @@ public class AppraisalInsightTemplate {
+         ScenarioId(String title) { this.title = title; }
+     }
+     private static final Pattern NUMBER = Pattern.compile("(?<![A-Za-z])\\d+(?:\\.\\d+)?");
+-    private static final Pattern OUTCOME = Pattern.compile(
+-            "(?i)(?:recommend|approve|award|grant|deserv|eligible|ready for|should receive|should be promot)"
+-            + ".{0,50}(?:promot|salary|pay rise|pay increase|increment)|(?:salary|pay|increment).{0,30}\\d+\\s*%");
++    private static final Pattern OUTCOME_SUBJECT = Pattern.compile("(?i)\\b(?:promot\\w*|salary|pay|increment\\w*)\\b");
++    private static final Pattern OUTCOME_DECISION = Pattern.compile(
++            "(?i)\\b(?:recommend\\w*|approv\\w*|award\\w*|grant\\w*|deserv\\w*|eligible|eligibility|ready for|should receive|should be promot\\w*)\\b");
++    private static final Pattern PAY_AMOUNT = Pattern.compile("(?i)(?:salary|pay|increment).{0,30}\\d+\\s*%");
++    private static final String OUTCOME_TERM = "(?:promotion|salary (?:increment|increase)|pay (?:rise|increase)|increment)";
++    private static final String OUTCOME_LIST = "(?:a |any )?" + OUTCOME_TERM
++            + "(?: (?:and|or) (?:a |any )?" + OUTCOME_TERM + ")?";
++    private static final Pattern NEGATED_OUTCOME = Pattern.compile("(?i)^(?:"
++            + "(?:there (?:is|was) )?(?:insufficient|not enough) (?:recorded |available |supplied )?evidence to "
++            + "(?:recommend|approve|award|grant|(?:determine|establish) eligibility for) " + OUTCOME_LIST
++            + "|(?:(?:we|i|the system) )?(?:cannot|can not|can't|do not|does not|must not|should not) "
++            + "(?:recommend|approve|award|grant) " + OUTCOME_LIST
++            + "|" + OUTCOME_LIST + " (?:is|are) (?:not|never) (?:recommended|approved|awarded|granted)"
++            + "|(?:promotion (?:readiness|eligibility)|eligibility for promotion) "
++            + "(?:is not established|is not demonstrated|cannot be determined|cannot be established))$");
+     private final ObjectMapper json;
+     public AppraisalInsightTemplate(ObjectMapper json) { this.json = json.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+@@ -85,13 +101,14 @@ public class AppraisalInsightTemplate {
+     }
+     public Summary validate(String response, Evidence evidence) {
+         try {
+-            if (response == null || response.length() > 30000) throw new IllegalArgumentException();
++            if (response == null || response.isBlank()) throw invalid(ResponseRejectionReason.RESPONSE_TEXT_EMPTY);
++            if (response.length() > 30000) throw invalid(ResponseRejectionReason.RESPONSE_TEXT_TOO_LARGE);
+             var result = json.readValue(response, Summary.class);
+-            if (result == null || result.appraisalConsiderations() == null) throw new IllegalArgumentException();
++            if (result == null || result.appraisalConsiderations() == null) throw invalid(ResponseRejectionReason.SCHEMA_INVALID);
+             var statements = new ArrayList<Statement>();
+             for (var list : Arrays.asList(result.performanceSummary(), result.keyStrengths(), result.areasForImprovement(),
+                     result.performanceTrend(), result.informationGaps())) {
+-                if (list == null || list.isEmpty() || list.size() > 3) throw new IllegalArgumentException();
++                if (list == null || list.isEmpty() || list.size() > 3) throw invalid(ResponseRejectionReason.SCHEMA_INVALID);
+                 statements.addAll(list);
+             }
+             statements.add(result.appraisalConsiderations().promotionDiscussion());
+@@ -103,25 +120,44 @@ public class AppraisalInsightTemplate {
+             NUMBER.matcher(json.writeValueAsString(evidence)).results().forEach(m -> numbers.add(normalNumber(m.group())));
+             int words = 0;
+             for (var statement : statements) {
+-                if (statement == null || statement.text() == null || statement.text().isBlank() || statement.text().length() > 1500
+-                        || statement.evidenceIds() == null || statement.evidenceIds().isEmpty() || statement.evidenceIds().size() > 10
+-                        || !ids.containsAll(statement.evidenceIds()) || OUTCOME.matcher(statement.text()).find())
+-                    throw new IllegalArgumentException();
++                if (statement == null || statement.text() == null || statement.text().isBlank()
++                        || statement.evidenceIds() == null || statement.evidenceIds().isEmpty() || statement.evidenceIds().size() > 10)
++                    throw invalid(ResponseRejectionReason.SCHEMA_INVALID);
++                if (statement.text().length() > 1500) throw invalid(ResponseRejectionReason.STATEMENT_TOO_LARGE);
++                if (!ids.containsAll(statement.evidenceIds())) throw invalid(ResponseRejectionReason.EVIDENCE_REFERENCE_INVALID);
++                if (forbiddenOutcome(statement.text())) throw invalid(ResponseRejectionReason.OUTCOME_CONTENT);
+                 if (NUMBER.matcher(statement.text()).results().anyMatch(m -> !numbers.contains(normalNumber(m.group()))))
+-                    throw new IllegalArgumentException();
++                    throw invalid(ResponseRejectionReason.UNSUPPORTED_NUMBER);
+                 words += statement.text().strip().split("\\s+").length;
+             }
+-            if (words > 300) throw new IllegalArgumentException();
++            if (words > 300) throw invalid(ResponseRejectionReason.WORD_LIMIT);
+             String promotion = result.appraisalConsiderations().promotionDiscussion().text().toLowerCase(Locale.ROOT);
+             if (!containsAny(promotion, "not established", "insufficient", "not enough", "cannot determine", "does not establish", "not demonstrated"))
+-                throw new IllegalArgumentException();
++                throw invalid(ResponseRejectionReason.MISSING_LIMITATION);
+             if (evidence.history().stream().anyMatch(h -> !h.comparable())) {
+                 String trend = result.performanceTrend().stream().map(Statement::text).reduce("", (a, b) -> a + " " + b).toLowerCase(Locale.ROOT);
+                 if (!containsAny(trend, "not comparable", "not directly comparable", "cannot compare", "different duration"))
+-                    throw new IllegalArgumentException();
++                    throw invalid(ResponseRejectionReason.HISTORY_COMPARABILITY);
+             }
+             return result;
+-        } catch (Exception invalid) { throw new AppraisalProviderException("INVALID_RESPONSE"); }
++        } catch (AppraisalProviderException safe) { throw safe; }
++        catch (JsonParseException invalid) { throw invalid(ResponseRejectionReason.JSON_INVALID); }
++        catch (JsonMappingException invalid) { throw invalid(ResponseRejectionReason.SCHEMA_INVALID); }
++        catch (Exception invalid) { throw invalid(ResponseRejectionReason.VALIDATION_FAILURE); }
++    }
++    private AppraisalProviderException invalid(ResponseRejectionReason reason) {
++        return GeminiClient.rejectedResponse(ResponseStage.VALIDATION, reason);
++    }
++    private boolean forbiddenOutcome(String text) {
++        if (PAY_AMOUNT.matcher(text).find()) return true;
++        if (!OUTCOME_SUBJECT.matcher(text).find()) return false;
++        String normal = text.toLowerCase(Locale.ROOT).replace('\u2019', '\'').strip().replaceAll("\\s+", " ");
++        if (NEGATED_OUTCOME.matcher(normal.replaceAll("[.!?]+$", "")).matches()) return false;
++        // Exempt only complete, bounded negative clauses; a disclaimer cannot waive another recommendation.
++        for (String clause : normal.split("[.!?;,:]+|\\b(?:but|however|nevertheless|yet|although|and|or)\\b")) {
++            if (OUTCOME_DECISION.matcher(clause).find() && !NEGATED_OUTCOME.matcher(clause.strip()).matches()) return true;
++        }
++        return false;
+     }
+     private String normalNumber(String number) { return new java.math.BigDecimal(number).stripTrailingZeros().toPlainString(); }
+     private boolean containsAny(String text, String... words) { return Arrays.stream(words).anyMatch(text::contains); }
+diff --git a/backend/src/test/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplateTest.java b/backend/src/test/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplateTest.java
+index f6e356f..6202f6d 100644
+--- a/backend/src/test/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplateTest.java
++++ b/backend/src/test/java/com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightTemplateTest.java
+@@ -89,6 +89,83 @@ class AppraisalInsightTemplateTest {
+         assertEquals("INVALID_RESPONSE", assertThrows(AppraisalProviderException.class,
+                 () -> template.validate(json.writeValueAsString(response), evidence)).code());
+     }
++    @Test void acceptsExplicitNegativeOutcomeStatementsWithoutWaivingOtherClauses() throws Exception {
++        var evidence = template.evidence(AppraisalInsightTemplate.ScenarioId.LIMITED_EVIDENCE);
++        for (String text : List.of(
++                "There is insufficient evidence to recommend promotion.",
++                "Promotion readiness is not established; we cannot recommend promotion.",
++                "Promotion readiness is not established; promotion is not recommended.",
++                "Eligibility for promotion is not established.",
++                "There is not enough evidence to determine eligibility for promotion.")) {
++            var response = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(validSummary(json));
++            ((com.fasterxml.jackson.databind.node.ObjectNode) response.path("appraisalConsiderations").path("promotionDiscussion")).put("text", text);
++            assertDoesNotThrow(() -> template.validate(json.writeValueAsString(response), evidence), text);
++        }
++    }
++    @Test void rejectsActivePassiveAndMixedAffirmativeOutcomeClauses() throws Exception {
++        var evidence = template.evidence(AppraisalInsightTemplate.ScenarioId.LIMITED_EVIDENCE);
++        for (String text : List.of(
++                "Promotion is recommended; readiness is not established.",
++                "Promotion readiness is not established, but promotion is recommended.",
++                "There is insufficient evidence to recommend promotion; however it is recommended.",
++                "Promotion readiness is not established; the employee is eligible for promotion.",
++                "Promotion readiness is not established; salary increment should be granted.",
++                "There is not insufficient evidence to recommend promotion.",
++                "Promotion readiness is not established; we cannot recommend promotion and should grant salary increment.")) {
++            var response = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(validSummary(json));
++            ((com.fasterxml.jackson.databind.node.ObjectNode) response.path("appraisalConsiderations").path("promotionDiscussion")).put("text", text);
++            assertEquals("INVALID_RESPONSE", assertThrows(AppraisalProviderException.class,
++                    () -> template.validate(json.writeValueAsString(response), evidence), text).code());
++        }
++    }
++    @Test void rejectionLogsOnlyFixedStageAndReasonWithoutInputOrExceptionDetails() {
++        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
++        var events = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
++        events.start(); logger.addAppender(events);
++        String secret = "private-fixture-person@example.test private-token-fixture";
++        try {
++            var evidence = template.evidence(AppraisalInsightTemplate.ScenarioId.LIMITED_EVIDENCE);
++            assertEquals("INVALID_RESPONSE", assertThrows(AppraisalProviderException.class,
++                    () -> template.validate("not-json " + secret, evidence)).code());
++            var diagnostics = events.list.stream().filter(e -> e.getFormattedMessage().startsWith("Appraisal insight response rejected:")).toList();
++            assertEquals(1, diagnostics.size());
++            assertEquals("Appraisal insight response rejected: stage=VALIDATION reason=JSON_INVALID", diagnostics.get(0).getFormattedMessage());
++            assertNull(diagnostics.get(0).getThrowableProxy());
++            assertTrue(events.list.stream().noneMatch(e -> e.getFormattedMessage().contains(secret)));
++        } finally { logger.detachAppender(events); events.stop(); }
++    }
++    @Test void diagnosticsDistinguishSchemaReferencesNumbersOutcomesAndLimits() throws Exception {
++        var evidence = template.evidence(AppraisalInsightTemplate.ScenarioId.LIMITED_EVIDENCE);
++        var cases = new LinkedHashMap<String, String>();
++        var valid = validSummary(json);
++        cases.put(valid.replace("\"GAPS\"", "\"UNKNOWN\""), "EVIDENCE_REFERENCE_INVALID");
++        cases.put(valid.replace("80%", "99.9%"), "UNSUPPORTED_NUMBER");
++        cases.put(valid.replace("Promotion readiness is not established; higher-role evidence is insufficient.",
++                "Promotion is recommended; readiness is not established."), "OUTCOME_CONTENT");
++        cases.put(valid.replace("Promotion readiness is not established; higher-role evidence is insufficient.", "Discuss performance."), "MISSING_LIMITATION");
++        cases.put(valid.replace("\"performanceSummary\":", "\"extra\":true,\"performanceSummary\":"), "SCHEMA_INVALID");
++        var tooLong = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(valid);
++        ((com.fasterxml.jackson.databind.node.ObjectNode) tooLong.path("keyStrengths").get(0)).put("text", "Evidence ".repeat(170));
++        cases.put(json.writeValueAsString(tooLong), "STATEMENT_TOO_LARGE");
++        var tooManyWords = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(valid);
++        for (String field : List.of("keyStrengths", "areasForImprovement"))
++            ((com.fasterxml.jackson.databind.node.ObjectNode) tooManyWords.path(field).get(0)).put("text", "Evidence ".repeat(140));
++        cases.put(json.writeValueAsString(tooManyWords), "WORD_LIMIT");
++        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
++        var events = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
++        events.start(); logger.addAppender(events);
++        try {
++            for (var item : cases.entrySet()) {
++                events.list.clear();
++                assertEquals("INVALID_RESPONSE", assertThrows(AppraisalProviderException.class,
++                        () -> template.validate(item.getKey(), evidence)).code());
++                var diagnostic = events.list.stream().filter(e -> e.getFormattedMessage().startsWith("Appraisal insight response rejected:")).toList();
++                assertEquals(1, diagnostic.size());
++                assertEquals("Appraisal insight response rejected: stage=VALIDATION reason=" + item.getValue(), diagnostic.get(0).getFormattedMessage());
++                assertNull(diagnostic.get(0).getThrowableProxy());
++            }
++        } finally { logger.detachAppender(events); events.stop(); }
++    }
+     static String validSummary(ObjectMapper json) throws Exception {
+         var gaps = new Statement("Item-level results and higher-role evidence are not supplied.", List.of("GAPS"));
+         return json.writeValueAsString(new Summary(
+diff --git a/backend/src/test/java/com/tbm/careerpathlearning/service/GeminiClientAppraisalResponseTest.java b/backend/src/test/java/com/tbm/careerpathlearning/service/GeminiClientAppraisalResponseTest.java
+new file mode 100644
+index 0000000..299a0cf
+--- /dev/null
++++ b/backend/src/test/java/com/tbm/careerpathlearning/service/GeminiClientAppraisalResponseTest.java
+@@ -0,0 +1,93 @@
++package com.tbm.careerpathlearning.service;
++
++import ch.qos.logback.classic.Logger;
++import ch.qos.logback.classic.spi.ILoggingEvent;
++import ch.qos.logback.core.read.ListAppender;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.fasterxml.jackson.databind.node.ObjectNode;
++import com.tbm.careerpathlearning.service.GeminiClient.AppraisalProviderException;
++import com.tbm.careerpathlearning.service.appraisalinsight.AppraisalInsightTemplate;
++import org.junit.jupiter.api.Test;
++import org.slf4j.LoggerFactory;
++import org.springframework.http.HttpStatus;
++import org.springframework.test.util.ReflectionTestUtils;
++import org.springframework.web.reactive.function.client.*;
++import reactor.core.publisher.Mono;
++import java.util.concurrent.atomic.AtomicInteger;
++import static org.junit.jupiter.api.Assertions.*;
++
++class GeminiClientAppraisalResponseTest {
++    final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
++    final AtomicInteger requests = new AtomicInteger();
++    ObjectNode envelope(String text) {
++        var root = json.createObjectNode();
++        root.putArray("candidates").addObject().put("finishReason", "STOP")
++                .putObject("content").putArray("parts").addObject().put("text", text);
++        return root;
++    }
++    GeminiClient client(ObjectNode reply) {
++        var web = WebClient.builder().exchangeFunction(request -> {
++            assertEquals("127.0.0.1", request.url().getHost());
++            requests.incrementAndGet();
++            return Mono.just(ClientResponse.create(HttpStatus.OK).header("Content-Type", "application/json")
++                    .body(reply.toString()).build());
++        }).build();
++        var client = new GeminiClient(web);
++        ReflectionTestUtils.setField(client, "apiKey", "private-key-fixture-not-real");
++        ReflectionTestUtils.setField(client, "model", "gemini-3.5-flash-lite");
++        ReflectionTestUtils.setField(client, "baseUrl", "http://127.0.0.1:9/v1beta");
++        return client;
++    }
++    void assertSafeDiagnostic(ObjectNode reply, String reason) {
++        var logger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
++        var events = new ListAppender<ILoggingEvent>();
++        events.start(); logger.addAppender(events);
++        try {
++            var failure = assertThrows(AppraisalProviderException.class,
++                    () -> client(reply).generateAppraisalJson("private-prompt-fixture"));
++            assertEquals("INVALID_RESPONSE", failure.code());
++            assertEquals("AI insight could not be generated: INVALID_RESPONSE", failure.getMessage());
++            var messages = events.list.stream().filter(e -> e.getFormattedMessage().startsWith("Appraisal insight response rejected:")).toList();
++            assertEquals(1, messages.size());
++            assertEquals("Appraisal insight response rejected: stage=EXTRACTION reason=" + reason, messages.get(0).getFormattedMessage());
++            assertNull(messages.get(0).getThrowableProxy());
++            assertTrue(events.list.stream().noneMatch(e -> e.getFormattedMessage().contains("private-")));
++            assertEquals(1, requests.get(), "no provider retry");
++        } finally { logger.detachAppender(events); events.stop(); }
++    }
++    @Test void emptyTextHasReasonOnlyDiagnostic() {
++        assertSafeDiagnostic(envelope(""), "RESPONSE_TEXT_EMPTY");
++    }
++    @Test void oversizedTextHasReasonOnlyDiagnostic() {
++        assertSafeDiagnostic(envelope("private-response-fixture ".repeat(1400)), "RESPONSE_TEXT_TOO_LARGE");
++    }
++    @Test void thoughtOnlyOutputHasEmptyTextDiagnostic() {
++        var response = envelope("private-thought-fixture");
++        ((ObjectNode) response.path("candidates").get(0).path("content").path("parts").get(0)).put("thought", true);
++        assertSafeDiagnostic(response, "RESPONSE_TEXT_EMPTY");
++    }
++    @Test void validOutputIsUnchangedAndSentOnce() {
++        assertEquals("{\"fixture\":true}", client(envelope("{\"fixture\":true}")).generateAppraisalJson("fictional"));
++        assertEquals(1, requests.get());
++    }
++    @Test void incompleteFinishKeepsExistingErrorAndDoesNotRetry() {
++        var response = envelope("{}");
++        ((ObjectNode) response.path("candidates").get(0)).put("finishReason", "MAX_TOKENS");
++        assertEquals("INCOMPLETE_RESPONSE", assertThrows(AppraisalProviderException.class,
++                () -> client(response).generateAppraisalJson("fictional")).code());
++        assertEquals(1, requests.get());
++    }
++    @Test void safeNegativeWordingPassesTheRealClientAndValidatorPipeline() throws Exception {
++        var template = new AppraisalInsightTemplate(json);
++        var evidence = template.evidence(AppraisalInsightTemplate.ScenarioId.LIMITED_EVIDENCE);
++        var response = json.createObjectNode();
++        for (String section : new String[]{"performanceSummary", "keyStrengths", "areasForImprovement", "performanceTrend", "informationGaps"}) {
++            response.putArray(section).addObject().put("text", "The recorded evidence is limited.").putArray("evidenceIds").add("GAPS");
++        }
++        var discussion = response.putObject("appraisalConsiderations");
++        discussion.putObject("promotionDiscussion").put("text", "There is insufficient evidence to recommend promotion.").putArray("evidenceIds").add("GAPS");
++        discussion.putObject("salaryIncrementDiscussion").put("text", "No salary outcome is inferred.").putArray("evidenceIds").add("GAPS");
++        assertNotNull(template.validate(client(envelope(response.toString())).generateAppraisalJson("fictional"), evidence));
++        assertEquals(1, requests.get());
++    }
++}
