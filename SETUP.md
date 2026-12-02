@@ -1,142 +1,74 @@
-# APEX Project — Teammate Setup Guide
+# APEX development setup
 
-## Prerequisites
+Use this guide with the [root README](README.md#local-development). The commands below are for Windows PowerShell and a disposable local DEV environment.
 
-Install these tools first:
+## 1. Prepare the database and environment
 
-| Tool | Version | Download |
-|---|---|---|
-| **Java JDK** | 17+ | https://adoptium.net |
-| **Maven** | 3.8+ | Bundled via `mvnw` in repo |
-| **Node.js** | 18+ (LTS) | https://nodejs.org |
-| **PostgreSQL** | 14+ | https://www.postgresql.org/download/ |
-| **Git** | any | https://git-scm.com |
-
----
-
-## 1. Clone the Repository
-
-```bash
-git clone <repo-url>
-cd "APEX Staff Appraisal and Performance Analytics"
-```
-
----
-
-## 2. Database Setup
-
-Open **pgAdmin** or `psql` and create the database:
+In `psql` or pgAdmin, connect to your **local PostgreSQL instance** as a user allowed to create roles and databases. Create a dedicated login (not a superuser) and make it the owner of the new database. In `psql`:
 
 ```sql
-CREATE DATABASE apex_db;
+CREATE ROLE apex_dev_owner LOGIN;
+\password apex_dev_owner
+CREATE DATABASE apex_dev OWNER apex_dev_owner;
 ```
 
-> Flyway handles all schema creation automatically on first boot — **do not manually run any SQL migration files**.
+`\password` prompts for the password without putting it in the command text. If using pgAdmin, set the password through its role dialog instead. If these names already exist, confirm they belong to your disposable DEV instance before reusing them, or choose new names. Do not drop or reuse a shared database.
 
----
+From `backend/`:
 
-## 3. Backend Setup
-
-### 3a. Create the `.env` file
-
-```bash
-cd backend
-cp .env.example .env
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path uploads)) { New-Item -ItemType Directory uploads }
 ```
 
-Edit `backend/.env` with your values:
+Set `DB_URL`, `DB_USER`, `DB_PASS` and a fresh, strong `JWT_SECRET` in `.env`. Keep the defaults for the backend port (8081), frontend origin (`http://localhost:4200`), upload folder (`./uploads`, relative to `backend/`) and `TEMPLATE_DIR` unless your local setup differs. If you change the backend port, also update the local Angular API and auth URLs. Do not add provider keys or external mail credentials for normal development.
 
-```env
-APP_NAME=Adaptive Career Pathway and Learning Management System
+DEV uses Hibernate to initialise its schema with Flyway off. Startup does not create user accounts. To sign in, use a team-approved fictional DEV fixture or seed procedure. Check its intended schema and import order with the team first; do not replay historical migrations, import the sealed Stakeholder UAT dataset as a general DEV seed, or run a legacy seed against existing data.
 
-# Database
-DB_URL=jdbc:postgresql://localhost:5432/apex_db
-DB_USER=postgres
-DB_PASS=your_postgres_password
+## 2. Start the backend
 
-# Backend port
-SERVER_PORT=8081
+From `backend/`, run this whole block. It keeps the existing profiles unchanged and applies the safety settings only to this process.
 
-# Frontend CORS
-FRONTEND_ORIGIN=http://localhost:4200
-
-# SMTP (use Gmail App Password or any SMTP)
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_STARTTLS=true
-MAIL_FROM_NO_REPLY=your-email@gmail.com
-
-# JWT (any long random string, min 32 chars)
-JWT_SECRET=your-random-secret-key-at-least-32-chars
-
-# File storage (absolute path to a folder you create)
-FILE_UPLOAD_DIR=C:/apex-uploads/
-TEMPLATE_DIR=data-upload-template/
+```powershell
+$safeDev = @(
+  '--server.address=127.0.0.1'
+  '--spring.flyway.enabled=false'
+  '--training.schema-patches.enabled=false'
+  '--training.generation.resume-on-startup=false'
+  '--apex.scheduling.enabled=false'
+  '--annual-kpi.review-period-scheduler.enabled=false'
+  '--annual-kpi.notification-scheduler.enabled=false'
+  '--training.workflow-scheduler.enabled=false'
+  '--training.daily-jobs.enabled=false'
+  '--evaluation.cycle-scheduler.enabled=false'
+  '--training.notifications.email-enabled=false'
+  '--spring.mail.host=127.0.0.1'
+  '--spring.mail.port=9'
+  '--spring.mail.properties[mail.smtp.auth]=false'
+  '--spring.mail.properties[mail.smtp.starttls.enable]=false'
+  '--spring.mail.properties[mail.smtp.starttls.required]=false'
+  '--spring.mail.properties[mail.debug]=false'
+  '--appraisal.insight.employee.enabled=false'
+  '--appraisal.insight.synthetic-enabled=false'
+  '--gemini.coordination.enabled=false'
+  '--gemini.base-url=http://127.0.0.1:9'
+  '--logging.level.me.paulschwarz.springdotenv=OFF'
+  '--logging.level.com.tbm.careerpathlearning.aspect.LoggingAspect=OFF'
+) -join ' '
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev' "-Dspring-boot.run.arguments=$safeDev"
 ```
 
-> SSL fields (`KEY_STORE`, `KEY_STORE_PASSWORD`, `KEY_STORE_TYPE`) are **not needed** for the dev profile.
+The API stays on loopback. The master scheduler switch alone does not block startup callbacks, so the command also turns off the individual jobs and generation resume. Training schema patches stay off. The logger overrides keep request arguments and dotenv details out of normal local output.
 
-### 3b. Run the backend
+- **Email:** Port 9 is a refused loopback destination, not an inbox. If you need authorised OTP or notification testing, use a non-relaying loopback capture and override the host/port in this launch block. The Training email redirect does not control direct OTP or appraisal email. External SMTP requires separate approval and verified certificate-chain and hostname validation.
+- **AI:** Leave the key blank. The loopback provider URL and the disabled feature switches are intentional; an empty key alone is not the containment control.
 
-```bash
-# From the backend/ directory
-mvn spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=dev
-```
+When the backend is ready, follow the [frontend startup steps](README.md#local-development). Keep both terminals open while developing. If startup fails, check that PostgreSQL is running locally, the database owner and password match `.env`, and ports 8081 and 4200 are available.
 
-On first run, Flyway will automatically execute all migration scripts (V2–V24) and seed the test data. Backend runs at **http://localhost:8081**.
+## Build and deployment
 
----
+For a local Angular UAT bundle, copy `src/environments/environment.uat.example.ts` to `src/environments/environment.uat.ts` inside `frontend/` if the destination does not exist. Then run `npm run build -- --configuration=uat`. This uses same-origin `/api` and `/auth`; it is not a DEV server configuration or a complete deployment release.
 
-## 4. Frontend Setup
+For packaged UAT, use the approved restore-only packaging guide (`frontend/tools/deployment/restore-only/README.md`) and the preliminary TBM runbook in the same directory (`TBM-STAKEHOLDER-UAT-DRAFT.md`). These working-copy documents may not yet be in Git; obtain the reviewed copies from the project team if they are absent from your clone. `DeploymentGuide.md` describes the previous server procedure and should not be used to deploy the current candidate.
 
-```bash
-# From the frontend/ directory
-npm install
-ng serve
-```
-
-Frontend runs at **http://localhost:4200**.
-
----
-
-## 5. Test Accounts
-
-All seeded accounts use the password: **`Password@123`**
-
-| Name | Email | Role | Permissions |
-|---|---|---|---|
-| Shu Heng (superadmin) | `thongshuheng0330@gmail.com` | Superadmin | Full access |
-| Alice Johnson | `alice.johnson@apex.dev` | IT Manager | Manage Evaluation |
-| David Lim | `david.lim@apex.dev` | HR Manager | Manage Evaluation, View Staff |
-| Frank Nguyen | `frank.nguyen@apex.dev` | Sales Manager | Manage Evaluation |
-| Bob Smith | `bob.smith@apex.dev` | Software Engineer | Basic (ROLE_USER) |
-| Carol Tan | `carol.tan@apex.dev` | HR Officer | View Staff |
-| Grace Wong | `grace.wong@apex.dev` | Sales Executive | Basic (ROLE_USER) |
-
----
-
-## 6. Quick Sanity Check
-
-After both servers are running:
-
-1. Open **http://localhost:4200**
-2. Log in with `alice.johnson@apex.dev` / `Password@123`
-3. You should see the dashboard with evaluation data pre-populated
-
----
-
-## Common Issues
-
-**Flyway fails on startup**
-The database does not exist yet. Create `apex_db` in PostgreSQL first, then restart the backend.
-
-**Port 8081 already in use**
-Change `SERVER_PORT` in `backend/.env` to a free port (e.g. `8082`).
-
-**`ng` command not found**
-Install the Angular CLI globally: `npm install -g @angular/cli`, or prefix commands with `npx` (e.g. `npx ng serve`).
-
-**`FILE_UPLOAD_DIR` errors on startup**
-Create the upload folder manually (e.g. `C:\apex-uploads\`) and make sure the path in `.env` uses an absolute path with a trailing slash.
+Internal UAT and TBM have separate environments. The restore-only release uses Hibernate validation, Flyway off, and Training patches off except for the reviewed upgrade step. Do not copy DEV settings, keys, certificates or data into either environment.

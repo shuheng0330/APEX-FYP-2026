@@ -10,8 +10,13 @@ Thumbs.db
 backend/src/main/resources/static
 backend/target/
 backend/source/
-backend/.env
-backend/.env.*
+.env
+.env.*
+!/backend/.env.example
+*.jks
+*.p12
+*.pfx
+*.dpapi
 backend/src/test/resources/*
 # The shared H2 test settings are tracked; generated files (e.g. temp-uploads) stay ignored.
 !backend/src/test/resources/application-test.yml
@@ -21,13 +26,14 @@ backend/uploads/
 # Local working documents (requirements drafts, audits): not pushed
 /docs/
 
-*.log
-
 # 🌐 Angular (frontend)
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
-frontend/src/environments/
+frontend/outputs/
+frontend/src/environments/*
+!frontend/src/environments/environment.example.ts
+!frontend/src/environments/environment.uat.example.ts
 frontend/.vscode
 frontend/CLAUDE.md
 frontend/docs/

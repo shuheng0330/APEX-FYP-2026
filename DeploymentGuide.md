@@ -1,5 +1,9 @@
 # Deployment Guide
 
+> Historical reference for the previous server deployment. For current setup and
+> the restore-only Stakeholder UAT procedure, start with the [APEX README](README.md).
+> Do not use the Flyway or server-side build steps below for the verified release.
+
 This document provides the steps to deploy the **Career Pathway Planning & Learning Management** application (Angular frontend + Spring Boot backend) onto the remote server.
 
 ---
