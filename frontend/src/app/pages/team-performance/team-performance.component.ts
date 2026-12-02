@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,7 +19,7 @@ import { organisationReturnUrl } from '../organisation-performance/organisation-
 
 type Sort = 'name' | 'kpi' | 'attitude' | 'final' | 'change';
 @Component({
-  standalone: true, imports: [CommonModule, FormsModule, RouterModule, TranslateModule, NzButtonModule, NzInputModule,
+  standalone: true, imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, RouterModule, TranslateModule, NzButtonModule, NzInputModule,
     NzSelectModule, NzPaginationModule, TeamPerformanceTrendComponent],
   templateUrl: './team-performance.component.html',
   styleUrls: ['../annual-review-period/review-period.scss', './team-performance.component.scss']

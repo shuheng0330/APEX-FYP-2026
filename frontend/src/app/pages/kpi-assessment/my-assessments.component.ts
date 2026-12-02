@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule, DatePipe } from '@angular/common';
 import { assessmentSubmissionConfirmation } from './assessment-submission-confirmation';
 import { Component, DestroyRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
@@ -24,7 +25,7 @@ import { KpiScoreSummaryComponent, breakdownLevelScore } from './kpi-score-summa
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NzButtonModule, NzSelectModule, NzInputModule,
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, TranslateModule, NzButtonModule, NzSelectModule, NzInputModule,
     NzDrawerModule, NzTabsModule, NzModalModule, KpiItemEditorComponent, KpiScoringGuideComponent, AttitudeSelfAssessmentComponent, CompanyReportingSourceComponent, NotificationTargetComponent, KpiScoreSummaryComponent],
   templateUrl: './my-assessments.component.html',
   styleUrls: ['../annual-review-period/review-period.scss', '../kpi-plan/kpi-plan.scss', './my-assessments.component.scss']

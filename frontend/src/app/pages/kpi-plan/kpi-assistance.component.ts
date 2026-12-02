@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { Component, DestroyRef, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { NotificationTargetComponent } from '../../components/notification-bell/
 
 @Component({
   selector: 'app-kpi-assistance', standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NzButtonModule, NzDrawerModule, NzSelectModule, NzModalModule, AssistedKpiPlanComponent, NotificationTargetComponent],
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, TranslateModule, NzButtonModule, NzDrawerModule, NzSelectModule, NzModalModule, AssistedKpiPlanComponent, NotificationTargetComponent],
   styleUrls: ['../annual-review-period/review-period.scss', './kpi-plan.scss'], templateUrl: './kpi-assistance.component.html'
 })
 export class KpiAssistanceComponent implements OnInit {

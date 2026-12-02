@@ -1,0 +1,39 @@
+<ng-template #periodLabel let-period>
+  {{ period.name || unnamedLabel() }}@if (period.status && statusStyle() === 'parentheses') { ({{ 'REVIEW_PERIOD.STATUS.' + period.status | translate }}) }@else if (period.status && statusStyle() === 'dot') { · {{ 'REVIEW_PERIOD.STATUS.' + period.status | translate }} }
+</ng-template>
+
+<button #trigger cdkOverlayOrigin #origin="cdkOverlayOrigin" nz-button type="button" class="period-trigger"
+  [id]="inputId() || listId + '-trigger'" [disabled]="disabled() || loading()" aria-haspopup="dialog"
+  [attr.aria-expanded]="open()" [attr.aria-label]="'KPI_PLAN.PERIOD' | translate"
+  [attr.aria-invalid]="invalid() || null" [attr.aria-describedby]="describedBy()" [attr.aria-busy]="loading()"
+  (click)="open() ? close() : show()" (keydown.arrowdown)="$event.preventDefault(); show()">
+  <span class="period-label">
+    @if (selected(); as period) { <ng-container [ngTemplateOutlet]="periodLabel" [ngTemplateOutletContext]="{ $implicit: period }" /> }
+    @else if (allPeriods() && value() === null) { {{ 'TEAM_REVIEWS.ALL_PERIODS' | translate }} }
+    @else { {{ placeholder() || ('FORM_VALIDATION.SELECT_PERIOD' | translate) }} }
+  </span>
+  <span class="period-chevron" aria-hidden="true"></span>
+</button>
+
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open() && !disabled() && !loading()"
+  [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayWidth]="popupWidth()"
+  [cdkConnectedOverlayViewportMargin]="8" [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayDisableClose]="true"
+  (attach)="focusSearch()" (detach)="close()" (overlayOutsideClick)="dismissOutside($event)">
+  <section class="period-popup" role="dialog" [attr.aria-label]="'KPI_PLAN.PERIOD' | translate">
+    <input #search nz-input type="text" role="combobox" autocomplete="off" aria-expanded="true" aria-autocomplete="list"
+      [attr.aria-controls]="listId" [attr.aria-activedescendant]="activeIndex() >= 0 && items().length ? listId + '-' + activeIndex() : null"
+      [attr.aria-required]="required()" [attr.aria-label]="'REVIEW_PERIOD.SEARCH_PERIODS' | translate"
+      [placeholder]="'REVIEW_PERIOD.SEARCH_PERIODS' | translate" [value]="query()"
+      (input)="searchFor(search.value)" (keydown)="onSearchKey($event)">
+    <ul #list [id]="listId" role="listbox" [attr.aria-label]="'KPI_PLAN.PERIOD' | translate">
+      @for (period of items(); track period?.id ?? 'all'; let i = $index) {
+        <li role="option" [id]="listId + '-' + i" [class.active]="i === activeIndex()"
+          [attr.aria-selected]="(period?.id ?? null) === value()" (mousedown)="$event.preventDefault()" (click)="select(period)">
+          @if (period) { <ng-container [ngTemplateOutlet]="periodLabel" [ngTemplateOutletContext]="{ $implicit: period }" /> }
+          @else { {{ 'TEAM_REVIEWS.ALL_PERIODS' | translate }} }
+        </li>
+      }
+    </ul>
+    @if (!items().length) { <p role="status">{{ 'REVIEW_PERIOD.NO_MATCHING_PERIODS' | translate }}</p> }
+  </section>
+</ng-template>

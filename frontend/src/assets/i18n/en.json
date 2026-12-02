@@ -1228,6 +1228,8 @@
         "STATUS": { "DRAFT": "Draft", "PUBLISHED": "Published", "PENDING_APPROVAL": "Pending Approval", "RETURNED": "Returned", "APPROVED": "Approved" }
     },
     "REVIEW_PERIOD": {
+        "SEARCH_PERIODS": "Search by period name or year",
+        "NO_MATCHING_PERIODS": "No review periods found",
         "ATTITUDE_CONFIGURATION": {
             "TITLE": "Attitude Evaluation Configuration",
             "PUBLISHED": "Published Configuration",

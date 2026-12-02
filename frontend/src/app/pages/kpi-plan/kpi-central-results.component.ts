@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ import { NotificationTargetComponent } from '../../components/notification-bell/
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, NzButtonModule, NzDrawerModule, NzInputModule,
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, RouterLink, TranslateModule, NzButtonModule, NzDrawerModule, NzInputModule,
     NzModalModule, NzSelectModule, KpiItemEditorComponent, NotificationTargetComponent],
   templateUrl: './kpi-central-results.component.html',
   styleUrls: ['../annual-review-period/review-period.scss', './kpi-plan.scss', './kpi-central-results.component.scss']

@@ -37,7 +37,7 @@ describe('KPI assistance workspace', () => {
     api.list.and.returnValue(of([assistanceCase('REJECTED')]));
     api.employees.and.returnValue(of([assistanceEmployee, { ...assistanceEmployee, ownerParticipantId: 9, reviewPeriodId: 2 }]));
     start(); expect(component.visibleCases).toEqual([]); expect(component.eligible.map(employee => employee.ownerParticipantId)).toEqual([9]);
-    expect(fixture.nativeElement.querySelectorAll('nz-select').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('app-review-period-picker').length).toBe(0);
     component.requestPermission(); expect(component.requestPeriodId).toBe(2); expect(component.requestEmployees.length).toBe(1);
   });
   it('shows only a Superior\'s own cases even with both permissions', () => {
@@ -124,8 +124,27 @@ describe('KPI assistance workspace', () => {
     expect(component.requestReasonError).toBeTrue();
     expect(document.querySelector('#assistance-period-error')).not.toBeNull();
     expect(document.querySelector('#assistance-employee-error')).not.toBeNull();
-    const periodSelect = document.querySelector('#assistance-request-period')?.closest('nz-select');
+    const periodSelect = document.querySelector('#assistance-request-period')?.closest('app-review-period-picker');
     expect(periodSelect).not.toBeNull(); expect(periodSelect?.closest('label')).toBeNull();
+    expect(periodSelect?.querySelector('button')?.getAttribute('aria-describedby')).toBe('assistance-period-error');
+  });
+  it('filters modal periods without clearing the employee until a period is selected', async () => {
+    api.list.and.returnValue(of([]));
+    api.employees.and.returnValue(of([assistanceEmployee, { ...assistanceEmployee, ownerParticipantId: 19,
+      reviewPeriodId: 199, reviewPeriodName: 'Historical 2019' }]));
+    start(); component.requestPermission(); fixture.detectChanges(); await fixture.whenStable();
+    const initial = component.requestPeriodId;
+    component.participantId = assistanceEmployee.ownerParticipantId;
+    document.querySelector<HTMLButtonElement>('#assistance-request-period')!.click();
+    fixture.detectChanges(); await fixture.whenStable();
+    const search = document.querySelector<HTMLInputElement>('.period-popup input')!;
+    search.value = '2019'; search.dispatchEvent(new Event('input', { bubbles: true })); fixture.detectChanges();
+    expect(component.requestPeriodId).toBe(initial);
+    expect(component.participantId).toBe(assistanceEmployee.ownerParticipantId);
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); fixture.detectChanges();
+    expect(component.requestPeriodId).toBe(199);
+    expect(component.participantId).toBeNull();
+    expect(api.request).not.toHaveBeenCalled();
   });
   it('shows the request reason to HR and keeps earlier requests with no reason viewable', () => {
     permissions = ['CAN_AUTHORIZE_INDIVIDUAL_KPI_ASSISTANCE']; start(true); component.open(assistanceCase()); fixture.detectChanges();

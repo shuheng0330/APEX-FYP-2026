@@ -50,16 +50,15 @@ describe('Company KPI plan workspace', () => {
     const onOk = modal.confirm.calls.mostRecent().args[0]?.nzOnOk;
     if (onOk && !(onOk instanceof EventEmitter)) onOk(undefined);
   }
-  for (const target of ['.ant-select-selector', '.ant-select-selection-item', '.ant-select-arrow']) {
+  for (const target of ['.period-trigger', '.period-label', '.period-chevron']) {
     it(`opens the period dropdown from ${target} and accepts another period`, fakeAsync(() => {
       tick(); fixture.detectChanges();
       const selector: HTMLElement = fixture.nativeElement.querySelector('.plan-picker ' + target);
       selector.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       selector.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
       selector.click(); fixture.detectChanges(); tick(); fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.plan-picker').classList.contains('ant-select-open')).toBeTrue();
-      expect(document.querySelector('.cdk-overlay-container nz-option-item')).not.toBeNull();
-      const options = document.querySelectorAll<HTMLElement>('.cdk-overlay-container nz-option-item');
+      expect(fixture.nativeElement.querySelector('#company-review-period').getAttribute('aria-expanded')).toBe('true');
+      const options = document.querySelectorAll<HTMLElement>('.period-popup [role="option"]');
       options[1].click(); fixture.detectChanges(); tick(); fixture.detectChanges();
       expect(component.selectedId).toBe(2);
       expect(api.create).not.toHaveBeenCalled(); expect(api.update).not.toHaveBeenCalled();
@@ -71,10 +70,11 @@ describe('Company KPI plan workspace', () => {
     expect(label.control?.id).toBe('company-review-period');
     for (const state of ['busy', 'drawerVisible'] as const) {
       component[state] = true; fixture.detectChanges();
-      const selector: HTMLElement = fixture.nativeElement.querySelector('.plan-picker .ant-select-selector');
+      const selector: HTMLButtonElement = fixture.nativeElement.querySelector('#company-review-period');
+      expect(selector.disabled).toBeTrue();
       selector.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); selector.click();
       fixture.detectChanges(); tick(); fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.plan-picker').classList.contains('ant-select-open')).toBeFalse();
+      expect(selector.getAttribute('aria-expanded')).toBe('false');
       component[state] = false;
     }
   }));

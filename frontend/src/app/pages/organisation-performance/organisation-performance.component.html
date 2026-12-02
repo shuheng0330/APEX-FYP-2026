@@ -3,9 +3,7 @@
     <div><h2>{{ 'ORG_PERFORMANCE.TITLE' | translate }}</h2><p class="help">{{ 'ORG_PERFORMANCE.INTRO' | translate }}</p></div>
     <div class="selection-controls">
       <div class="field period-field"><label for="org-period">{{ 'ANNUAL_APPRAISAL.PERIOD' | translate }}</label>
-        <nz-select nzId="org-period" [ngModel]="periodId" (ngModelChange)="changeSelection({ reviewPeriodId: $event })" [nzDisabled]="loading || !periods.length" [nzPlaceHolder]="'STAFF_PERFORMANCE.SELECT_PERIOD' | translate">
-          @for (period of periods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name" /> }
-        </nz-select></div>
+        <app-review-period-picker inputId="org-period" [value]="periodId" (valueChange)="changeSelection({ reviewPeriodId: $event })" [disabled]="loading || !periods.length" [placeholder]="'STAFF_PERFORMANCE.SELECT_PERIOD' | translate" [periods]="periods" /></div>
       <button nz-button type="button" [disabled]="loading" (click)="refresh()">{{ 'ANNUAL_APPRAISAL.REFRESH_DETAILS' | translate }}</button>
       <button nz-button type="button" class="export-button" [nzLoading]="exporting" [disabled]="!data || loading || exporting" (click)="exportExcel()">{{ 'ORG_PERFORMANCE.EXPORT' | translate }}</button>
     </div>

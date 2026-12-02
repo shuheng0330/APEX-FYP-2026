@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, HostListener, Input, OnChanges, OnInit, QueryList, SimpleChanges, ViewChild, ViewChildren, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ import { NotificationTargetComponent } from '../../components/notification-bell/
 
 @Component({
   selector: 'app-kpi-revisions', standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NzButtonModule, NzSelectModule, NzInputModule, NzPaginationModule,
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, TranslateModule, NzButtonModule, NzSelectModule, NzInputModule, NzPaginationModule,
     KpiRevisionGuideComponent, KpiRevisionPanelComponent, KpiRevisionWorkspaceComponent, NotificationTargetComponent],
   styleUrls: ['../annual-review-period/review-period.scss', './kpi-plan.scss', './kpi-revision.scss'],
   templateUrl: './kpi-revisions.component.html'

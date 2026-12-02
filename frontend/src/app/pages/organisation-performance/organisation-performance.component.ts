@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,7 +21,7 @@ import { OrganisationScoreDistributionComponent } from './organisation-score-dis
 type Sort = 'name' | 'employees' | 'kpi' | 'attitude' | 'final' | 'change';
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TranslateModule, NzButtonModule, NzInputModule, NzSelectModule, NzToolTipModule, TeamPerformanceTrendComponent, OrganisationScoreDistributionComponent],
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, RouterModule, TranslateModule, NzButtonModule, NzInputModule, NzSelectModule, NzToolTipModule, TeamPerformanceTrendComponent, OrganisationScoreDistributionComponent],
   templateUrl: './organisation-performance.component.html',
   styleUrls: ['../annual-review-period/review-period.scss', '../team-performance/team-performance.component.scss', './organisation-performance.component.scss']
 })

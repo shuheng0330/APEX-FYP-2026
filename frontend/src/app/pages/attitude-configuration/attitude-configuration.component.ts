@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ import { AttitudeConfigurationService } from '../../services/attitude-configurat
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NzButtonModule, NzInputModule, NzSelectModule, NzDrawerModule, NzModalModule, NzIconModule],
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, TranslateModule, NzButtonModule, NzInputModule, NzSelectModule, NzDrawerModule, NzModalModule, NzIconModule],
   templateUrl: './attitude-configuration.component.html',
   styleUrls: ['../annual-review-period/review-period.scss', './attitude-configuration.component.scss']
 })

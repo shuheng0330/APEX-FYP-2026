@@ -8,10 +8,8 @@
   @else {
     <section class="card"><div class="card-body appraisal-filters">
       <div class="field"><label for="appraisal-period">{{ 'ANNUAL_APPRAISAL.PERIOD' | translate }}</label>
-        <nz-select nzId="appraisal-period" [ngModel]="periodId" (ngModelChange)="changePeriod($event)" [nzDisabled]="locked" [nzLoading]="periodLoading"
-          [nzPlaceHolder]="'ANNUAL_APPRAISAL.SELECT_PERIOD' | translate">
-          @for (p of periods; track p.id) { <nz-option [nzValue]="p.id" [nzLabel]="(p.name || '-') + ' (' + ('REVIEW_PERIOD.STATUS.' + p.status | translate) + ')'" /> }
-        </nz-select>
+        <app-review-period-picker inputId="appraisal-period" [value]="periodId" (valueChange)="changePeriod($event)" [disabled]="locked" [loading]="periodLoading"
+          [placeholder]="'ANNUAL_APPRAISAL.SELECT_PERIOD' | translate" [periods]="periods" statusStyle="parentheses" />
       </div>
       <label class="field"><span>{{ 'ANNUAL_APPRAISAL.SEARCH' | translate }}</span><input type="search" [(ngModel)]="search" (ngModelChange)="pageIndex = 1" [disabled]="locked" /></label>
       <div class="field"><label for="appraisal-department">{{ 'ANNUAL_APPRAISAL.DEPARTMENT' | translate }}</label>

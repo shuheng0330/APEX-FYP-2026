@@ -158,7 +158,7 @@ describe('KPI revision review queue and amendment controls', () => {
   });
   it('opens options from the control and arrow, and supports keyboard opening and closing', fakeAsync(() => {
     start(); tick(); fixture.detectChanges();
-    const selectDebug = fixture.debugElement.queryAll(By.directive(NzSelectComponent))[1];
+    const selectDebug = fixture.debugElement.query(By.css('nz-select[nzId="revision-level"]'));
     const select: NzSelectComponent = selectDebug.componentInstance;
     const host: HTMLElement = selectDebug.nativeElement;
     host.querySelector<HTMLElement>('.ant-select-selector')!.click(); tick(); fixture.detectChanges();

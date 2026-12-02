@@ -10,9 +10,7 @@
           </nz-select></div>
       } @else if (scope) { <p class="scope-name">{{ scope.type === 'TEAM' ? ('TEAM_PERFORMANCE.DIRECT_REPORTS' | translate) : scope.name }}</p> }
       <div class="field period-field"><label for="team-period">{{ 'ANNUAL_APPRAISAL.PERIOD' | translate }}</label>
-        <nz-select nzId="team-period" [ngModel]="periodId" (ngModelChange)="changePeriod($event)" [nzDisabled]="loading || !periods.length" [nzPlaceHolder]="'STAFF_PERFORMANCE.SELECT_PERIOD' | translate">
-          @for (period of periods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name" /> }
-        </nz-select></div>
+        <app-review-period-picker inputId="team-period" [value]="periodId" (valueChange)="$event !== null && changePeriod($event)" [disabled]="loading || !periods.length" [placeholder]="'STAFF_PERFORMANCE.SELECT_PERIOD' | translate" [periods]="periods" /></div>
       <button nz-button type="button" [disabled]="loading" (click)="refresh()">{{ 'ANNUAL_APPRAISAL.REFRESH_DETAILS' | translate }}</button>
     </div>
   </header>

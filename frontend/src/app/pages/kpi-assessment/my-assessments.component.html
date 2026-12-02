@@ -4,11 +4,7 @@
     <div><h2>{{ 'MY_ASSESSMENTS.TITLE' | translate }}</h2><p class="help">{{ 'MY_ASSESSMENTS.HELP' | translate }}</p></div>
     <div class="field">
       <label for="assessment-review-period">{{ 'KPI_PLAN.PERIOD' | translate }}</label>
-      <nz-select nzId="assessment-review-period" class="plan-picker" [ngModel]="periodId" (ngModelChange)="changePeriod($event)" [nzDisabled]="working || drawerVisible">
-        @for (period of periods; track period.id) {
-          <nz-option [nzValue]="period.id" [nzLabel]="(period.name || ('REVIEW_PERIOD.UNTITLED' | translate)) + ' (' + ('REVIEW_PERIOD.STATUS.' + period.status | translate) + ')'" />
-        }
-      </nz-select>
+      <app-review-period-picker inputId="assessment-review-period" class="plan-picker" [value]="periodId" (valueChange)="$event !== null && changePeriod($event)" [disabled]="working || drawerVisible" [periods]="periods" statusStyle="parentheses" [unnamedLabel]="'REVIEW_PERIOD.UNTITLED' | translate" />
     </div>
   </div>
   @if (selectedTab === 0 || !periods.length) {

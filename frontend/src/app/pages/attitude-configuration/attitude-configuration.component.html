@@ -33,10 +33,7 @@
       <div class="card-body">
         @if (options.reviewPeriods.length || periodId) {
           <div class="field binding-period"><label for="attitude-open-period">{{ (periodContext && periodContext.reviewPeriodStatus !== 'OPEN' ? 'ATTITUDE_SETUP.SELECTED_PERIOD' : 'ATTITUDE_SETUP.OPEN_PERIOD') | translate }}</label>
-            <nz-select nzId="attitude-open-period" [ngModel]="periodId" (ngModelChange)="loadPeriod($event)" [nzDisabled]="busy || bindingBusy">
-              @for (period of options.reviewPeriods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name"></nz-option> }
-              @if (periodContext && !contextListed) { <nz-option [nzValue]="periodContext.reviewPeriodId" [nzLabel]="periodContext.reviewPeriodName"></nz-option> }
-            </nz-select>
+            <app-review-period-picker inputId="attitude-open-period" [value]="periodId" (valueChange)="loadPeriod($event)" [disabled]="busy || bindingBusy" [periods]="options.reviewPeriods" [fallbackPeriod]="periodContext && !contextListed ? { id: periodContext.reviewPeriodId, name: periodContext.reviewPeriodName } : null" />
           </div>
           @if (bindingBusy) { <p class="help" role="status">{{ 'ATTITUDE_SETUP.LOADING' | translate }}</p> }
           @if (bindingError) { <div class="error-box binding-feedback" role="alert">{{ bindingError }} <button nz-button [disabled]="bindingBusy" (click)="loadPeriod(periodId)">{{ 'ATTITUDE_SETUP.RETRY' | translate }}</button></div> }
