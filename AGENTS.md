@@ -1,114 +1,88 @@
-# AGENTS.md
+# APEX Agent Guide
 
-This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
-
-## Project Overview
-
-APEX is an HR/talent management platform for staff appraisal and performance analytics. It combines career pathway planning, competency tracking, training management, learning materials, and performance evaluation into a single integrated system.
-
-**Stack**: Angular 19 (frontend) + Spring Boot 3.5 (backend) + PostgreSQL + Flyway
-
-## Development Commands
-
-### Frontend (`cd frontend`)
-
-```bash
-npm install              # Install dependencies
-ng serve                 # Dev server at http://localhost:4200
-ng build --configuration=uat   # Production build → dist/frontend/
-ng test                  # Run Karma/Jasmine tests
-ng test --include="**/foo.spec.ts"  # Run a single test file
-```
-
-### Backend (`cd backend`)
-
-```bash
-# First-time setup
-cp .env.example .env     # then fill in values
-
-# Run dev server (port 8081)
-mvn spring-boot:run -Dspring-boot.run.arguments=--spring.profiles.active=dev
-
-# Build production JAR
-mvn clean package -DskipTests
-
-# Run production JAR
-java -jar target/career-path-learning-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=uat
-```
-
-### Full Deployment Workflow
-
-1. `ng build --configuration=uat` in `frontend/`
-2. Copy `frontend/dist/frontend/` contents → `backend/src/main/resources/static/`
-3. `mvn clean package` in `backend/`
-4. Deploy and run the JAR with `--spring.profiles.active=uat`
-
-The backend serves the Angular SPA from `/static/` and exposes REST APIs at `/api/**`.
-
-## Required Environment Variables
-
-Copy `backend/.env.example` to `backend/.env` and configure:
-
-| Variable | Purpose |
-|---|---|
-| `DB_URL`, `DB_USER`, `DB_PASS` | PostgreSQL connection |
-| `FRONTEND_ORIGIN` | CORS allowed origin (e.g., `http://localhost:4200`) |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP for email notifications |
-| `JWT_SECRET` | JWT signing secret |
-| `FILE_UPLOAD_DIR`, `TEMPLATE_DIR` | File storage paths |
-| `SERVER_PORT` | Backend port |
-| `KEY_STORE`, `KEY_STORE_PASSWORD`, `KEY_STORE_TYPE` | SSL (UAT/prod only) |
+APEX combines Staff Appraisal and Performance Analytics with Training Automation.
+Use this guide for repository work; use [README.md](README.md) and
+[SETUP.md](SETUP.md) for onboarding and guarded local startup.
 
 ## Architecture
 
-### Frontend (`frontend/src/app/`)
+- Angular 19 standalone components in `frontend/src/app`: feature `pages`,
+  shared `components`, HTTP `services`, `models`, guards and interceptors.
+  `app.routes.ts` defines navigation. Use existing ng-zorro/CDK, chart and i18n patterns.
+- Spring Boot 3.5 in `backend/src/main/java/com/tbm/careerpathlearning`:
+  controllers, services, repositories, JPA models, DTOs, MapStruct mappers,
+  configuration, schedulers and appraisal-insight services.
+- PostgreSQL stores application data; uploaded evidence/SOPs use persistent file
+  storage. A packaged backend serves Angular assets and REST APIs.
+- Frontend guards control navigation, not API security. Preserve server-side
+  permission, active-account and employee/department scope checks.
+- Authentication uses JWT access tokens and server-side refresh records. Logout
+  revokes the current refresh token; do not weaken rotation or cookie safeguards.
 
-Angular 19 using **standalone components** (no NgModules). All routes are protected by guards.
+## Setup And Commands
 
-- `pages/` — Feature pages grouped by domain (evaluation, training, learning, career pathway, staff, org chart, login)
-- `components/` — Reusable UI components (side-menu, table, modals, drawers)
-- `services/` — HTTP services for each API domain
-- `models/` — TypeScript interfaces shared across features
-- `guards/` — `AuthGuard`, `LoginGuard`, `PermissionGuard` applied per-route
-- `interceptors/` — JWT injection, error handling, loading state
-- `app.routes.ts` — Central route configuration with lazy loading
+Use Java 21, Node.js 22/npm and PostgreSQL 18 for the verified workflow; Maven is
+available through the backend wrapper. These tool versions do not rename Maven
+coordinates or change the existing compiler configuration.
 
-**UI libraries**: ng-zorro-antd (Ant Design), Angular Material, Chart.js/ng2-charts, ng2-pdf-viewer, ngx-interactive-org-chart.
+- Frontend, from `frontend`: `npm ci`, `npm start`, `npm test`.
+  Focus tests with `npm test -- --include="**/name.spec.ts"`.
+- Backend, from `backend`: `.\mvnw.cmd test`; keep optional PostgreSQL
+  integration-test opt-ins unset unless a disposable test database is approved.
+- For startup, use the complete guarded DEV command in SETUP.md, not an
+  unguarded profile-only command. DEV normally uses ports 4200/8081.
+- Copy the sanitised backend and Angular templates only when local destination
+  files do not exist. Never overwrite a teammate's populated configuration.
+- An empty database has no login accounts. Obtain approved fictional DEV fixtures;
+  do not use the sealed Stakeholder UAT dataset as a general development seed.
+- Do not build, start, deploy, migrate or call external services without task approval.
 
-### Backend (`backend/src/main/java/com/tbm/careerpathlearning/`)
+## Development Safeguards
 
-Standard Spring layered architecture: **Controller → Service → Repository**.
+- Preserve unrelated work and Training-owner functionality. Keep edits scoped;
+  no legacy-feature removal, technical renaming or broad cleanup without approval.
+- Follow existing DTO/mapper boundaries. Use Angular `@if`, `@for`, `@switch`,
+  translation keys and RxJS composition rather than nested subscriptions.
+- Add focused regression tests with fixes. Preserve permission/scope checks,
+  immutable history, versioning, audit records and prior saved insight compatibility.
+- Keep AI, external email, startup scans and unrelated jobs disabled by default
+  during isolated work. The master scheduling switch does not suppress every
+  startup callback; follow the individual switches in SETUP.md.
+- Never log passwords, OTPs, tokens, keys, raw provider payloads or private evidence.
+  Use fixed reason/category diagnostics. Require approved fictional evidence and
+  explicit quota/test-window approval before any live Gemini request.
+- Keep actual environments, DPAPI vaults, dumps, uploads, private guides and
+  rehearsal outputs out of Git. Use explicit staging allowlists and inspect diffs.
+- Do not reset shared databases, reset usage ledgers, rewrite history, or undo
+  teammate changes. Preserve approved JARs, sealed fixtures and recovery evidence.
 
-- `controller/` — 28+ REST controllers, one per domain
-- `service/` — Service interfaces + `impl/` implementations
-- `repository/` — Spring Data JPA repositories
-- `model/` — JPA entities
-- `dto/` — Request/response DTOs (never expose entities directly)
-- `mapper/` — MapStruct mappers for entity↔DTO conversion
-- `config/` — Security, CORS, JWT filter, message config
-- `aspect/` — AOP logging
-- `scheduler/` — Scheduled background tasks
-- `enums/` — Domain enumerations
-- `exception/` — Custom exception classes
+## Database And Release Boundaries
 
-### Database
+Historical Flyway SQL and Training patches live under `backend/src/main/resources/db`.
+Do not edit applied migrations or replay historical reset/seed SQL. New schema
+changes require a separately reviewed forward migration or supported Training patch.
+Disposable DEV schema initialisation is distinct from restore-only UAT deployment.
 
-PostgreSQL managed by Flyway with 20 versioned migrations (`V1`–`V20`) in `backend/src/main/resources/db/migration/`. Flyway uses baseline versioning with out-of-order support. New schema changes must be added as new numbered migration scripts — never edit existing ones.
+See [restore-only tooling](frontend/tools/deployment/restore-only/README.md).
+For that release, keep Flyway/automatic Training patches off and Hibernate at
+`ddl-auto=validate`; never use `update` to bypass validation. The historical
+overlay recipe still needs a separately approved committed-source adjustment.
+Do not reapply overlays to source commits already containing those changes.
+Keep technical package names, API routes, artifact IDs and migration history stable.
 
-## Security Model
+## Workflow Terms
 
-- **Authentication**: JWT tokens injected by `JwtAuthenticationFilter`; stateless sessions
-- **Authorization**: Method-level `@PreAuthorize` on service/controller methods
-- **Permissions**: Fine-grained permissions such as `CAN_MANAGE_TRAINING`, `CAN_MANAGE_EVALUATION`, `CAN_MANAGE_STAFF`, `CAN_PROPOSE_ROLE_COMPETENCIES`, plus `ROLE_USER` for basic access
-- **Account lockout**: 5 failed login attempts
-- **OTP expiry**: 5 minutes for password reset flows
-- **Profiles**: `dev` uses HTTP on port 8081; `uat` uses HTTPS on port 8443
+- Return for Revision: a reviewer sends a submission back with a reason.
+- Resubmission: submitting a returned record after a meaningful content change.
+- Content Change: an editable business-content change; whitespace, formatting,
+  ordering, generated IDs and automatic metadata alone do not count.
+- Individual KPI Assistance: the immediate Superior prepares a subordinate's plan
+  with case-specific HR authorisation; confirmation needs no further KPI approval.
+- Assistance Authorisation: permission for one Superior, employee and Review Period;
+  consumed when that plan is confirmed.
+- Assistance Rejection: a reasoned HR rejection remains recorded; a new request is
+  allowed only while the original eligibility rules still hold.
 
-## Key Patterns
-
-- **DTO pattern is mandatory**: Controllers accept/return DTOs; MapStruct handles conversion — never expose JPA entities in API responses
-- **Angular new control flow**: Use `@if`, `@for`, `@switch` (Angular 17+ syntax), not `*ngIf`/`*ngFor` directives
-- **Reactive streams**: Use RxJS observables in services; avoid nested subscriptions — prefer `switchMap`/`forkJoin`
-- **Bulk data upload**: Excel templates (Apache POI) are in `backend/src/main/resources/data-upload-template/`; PDF processing uses PDFBox
-- **Async operations**: Heavy processing uses Spring `@Async`; email sending is always async
-- **i18n**: `ngx-translate` is wired up — use translation keys rather than hardcoded strings in templates
+CLAUDE.md and CONTEXT.md remain tracked pending teammate agreement. CLAUDE.md
+duplicates the old guide; these workflow terms preserve CONTEXT.md's useful content.
+Use the current README/SETUP for operational instructions, not historical rollout notes.

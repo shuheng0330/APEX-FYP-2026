@@ -38,6 +38,29 @@ frontend/.vscode
 frontend/CLAUDE.md
 frontend/docs/
 
+# Historical documents retained locally after approved untracking.
+/backend/HELP.md
+/frontend/src/app/pages/annual-review-period/attitude-configuration-correction-plan.md
+/frontend/src/app/pages/annual-review-period/attitude-configuration-manual-uat.md
+/frontend/REPOSITORY-CLEANUP-REVIEW.md
+
+# Private rehearsal helpers/notes stay local; reviewed release tools are explicit.
+/frontend/tools/deployment/restore-only/*
+!/frontend/tools/deployment/restore-only/README.md
+!/frontend/tools/deployment/restore-only/Build-RestoreOnlyRelease.ps1
+!/frontend/tools/deployment/restore-only/Inspect-RestoreOnlyJar.ps1
+!/frontend/tools/deployment/restore-only/Protect-TemplateExamples.ps1
+!/frontend/tools/deployment/restore-only/ReleaseRules.psd1
+!/frontend/tools/deployment/restore-only/AppraisalContractPreview.java
+!/frontend/tools/deployment/restore-only/appraisal-prompt-preview.test.mjs
+!/frontend/tools/deployment/restore-only/gemini-status-relay.mjs
+!/frontend/tools/deployment/restore-only/gemini-status-relay.test.mjs
+!/frontend/tools/deployment/restore-only/background-job-switches.patch
+!/frontend/tools/deployment/restore-only/logout-revocation.patch
+!/frontend/tools/deployment/restore-only/spa-routing.patch
+!/frontend/tools/deployment/restore-only/appraisal-validator-diagnostics.patch
+!/frontend/tools/deployment/restore-only/appraisal-contract.patch
+
 # 🧪 Test/coverage output
 **/coverage/
 **/.nyc_output/
