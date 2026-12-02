@@ -68,7 +68,15 @@ public class SecurityConfig {
                                 "/*.css"
                         ).permitAll()
 
-                        // SPA frontend routes (forwarded to index.html) //TODO: list all Angular routes
+                        // Page navigation has no bearer header; Angular guards and API checks still apply.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/appraisals/**", "/team-performance/**", "/my-performance/**",
+                                "/kpi-management/**", "/kpi-administration/**", "/my-learning/**",
+                                "/sop/**", "/learning-materials/**", "/learning-management/**",
+                                "/access-denied"
+                        ).permitAll()
+
+                        // Existing SPA routes (forwarded to index.html).
                         .requestMatchers(
                                 "/org-chart/**",
                                 "/career-pathway/**",

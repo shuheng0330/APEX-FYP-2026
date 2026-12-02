@@ -42,6 +42,27 @@ public class GeminiClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
 
+    public enum ResponseStage { EXTRACTION, VALIDATION }
+    public enum ResponseRejectionReason {
+        RESPONSE_TEXT_EMPTY, RESPONSE_TEXT_TOO_LARGE, JSON_INVALID, SCHEMA_INVALID,
+        STATEMENT_TOO_LARGE, EVIDENCE_REFERENCE_INVALID, UNSUPPORTED_NUMBER,
+        OUTCOME_CONTENT, WORD_LIMIT, MISSING_LIMITATION, HISTORY_COMPARABILITY, VALIDATION_FAILURE,
+        OUTCOME_AFFIRMATIVE_PATTERN, OUTCOME_NEGATION_UNCLASSIFIED, OUTCOME_DISCUSSION_OUT_OF_SCOPE,
+        PAY_PERCENTAGE_PATTERN, PAY_AMOUNT_PATTERN
+    }
+
+    public static AppraisalProviderException rejectedResponse(ResponseStage stage, ResponseRejectionReason reason) {
+        log.warn("Appraisal insight response rejected: stage={} reason={}", stage, reason);
+        return new AppraisalProviderException("INVALID_RESPONSE");
+    }
+
+    public static AppraisalProviderException rejectedResponse(ResponseStage stage, ResponseRejectionReason reason,
+            AppraisalInsightContract.Section section) {
+        log.warn("Appraisal insight response rejected: stage={} reason={} section={} policy={}",
+                stage, reason, section, AppraisalInsightContract.VERSION);
+        return new AppraisalProviderException("INVALID_RESPONSE");
+    }
+
     private static final int MAX_ATTEMPTS = 4;
 
     /** Added to a prompt only when personal data in it is hidden behind labels (FR-06-17). */
@@ -109,7 +130,8 @@ public class GeminiClient {
                 if (!part.path("thought").asBoolean(false) && part.path("text").isTextual())
                     output.append(part.path("text").asText());
             }
-            if (output.isEmpty() || output.length() > 30000) throw new AppraisalProviderException("INVALID_RESPONSE");
+            if (output.isEmpty()) throw rejectedResponse(ResponseStage.EXTRACTION, ResponseRejectionReason.RESPONSE_TEXT_EMPTY);
+            if (output.length() > 30000) throw rejectedResponse(ResponseStage.EXTRACTION, ResponseRejectionReason.RESPONSE_TEXT_TOO_LARGE);
             return output.toString();
         } catch (AppraisalProviderException safe) {
             if (dispatched) coordination.providerFailure();
@@ -135,22 +157,7 @@ public class GeminiClient {
     }
 
     private static Map<String, Object> appraisalResponseSchema() {
-        var statement = Map.of("type", "OBJECT", "properties", Map.of(
-                "text", Map.of("type", "STRING"),
-                "evidenceIds", Map.of("type", "ARRAY", "items", Map.of("type", "STRING"),
-                        "minItems", "1", "maxItems", "10")),
-                "required", List.of("text", "evidenceIds"), "propertyOrdering", List.of("text", "evidenceIds"));
-        var list = Map.of("type", "ARRAY", "items", statement, "minItems", "1", "maxItems", "3");
-        var fields = new LinkedHashMap<String, Object>();
-        for (String name : List.of("performanceSummary", "keyStrengths", "areasForImprovement", "performanceTrend"))
-            fields.put(name, list);
-        fields.put("appraisalConsiderations", Map.of("type", "OBJECT", "properties", Map.of(
-                "promotionDiscussion", statement, "salaryIncrementDiscussion", statement),
-                "required", List.of("promotionDiscussion", "salaryIncrementDiscussion"),
-                "propertyOrdering", List.of("promotionDiscussion", "salaryIncrementDiscussion")));
-        fields.put("informationGaps", list);
-        var order = List.copyOf(fields.keySet());
-        return Map.of("type", "OBJECT", "properties", fields, "required", order, "propertyOrdering", order);
+        return AppraisalInsightContract.responseSchema();
     }
 
     public static class AppraisalProviderException extends RuntimeException {

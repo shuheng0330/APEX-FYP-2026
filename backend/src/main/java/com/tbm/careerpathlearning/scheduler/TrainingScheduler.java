@@ -5,6 +5,7 @@ import com.tbm.careerpathlearning.service.TrainingRegistrationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 
 @Component
+@ConditionalOnProperty(name = "training.workflow-scheduler.enabled", havingValue = "true", matchIfMissing = true)
 public class TrainingScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(TrainingScheduler.class);
