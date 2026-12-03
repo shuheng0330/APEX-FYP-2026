@@ -48,3 +48,15 @@ See [build and deployment references](SETUP.md#build-and-deployment) for package
 - Keep `.env`, keys, database dumps and uploads out of Git.
 - Use only a disposable local database and fictional data for DEV. Never point DEV or its tests at UAT or TBM.
 - Use the guarded startup instructions. Keep external email and AI off unless specifically approved. Keep historical migrations unchanged.
+
+## Continuous Integration
+
+GitHub Actions checks pushes to any branch and pull requests to any branch.
+You can also run **CI** manually from the Actions tab. The two jobs run
+independently: Angular runs its full suite in Chrome Headless and builds with
+key-free settings; Maven compiles Java and runs the 18 approved deployment
+regression suites. The backend job uses isolated H2 fixtures and does not run
+the opt-in PostgreSQL tests. CI does not need secrets or stakeholder data,
+package a release, or deploy APEX. The Angular CI build disables remote font
+inlining in the disposable checkout only; script and style optimization stay on.
+The workflow applies this setting from a clean checkout without local edits.
