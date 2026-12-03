@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { ViewRoleComponent } from './view-role.component';
 
@@ -8,7 +11,8 @@ describe('ViewRoleComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ViewRoleComponent]
+      imports: [ViewRoleComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()]
     })
     .compileComponents();
 

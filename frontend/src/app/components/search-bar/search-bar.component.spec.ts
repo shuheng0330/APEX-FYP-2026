@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { SearchBarComponent } from './search-bar.component';
 
@@ -8,7 +9,8 @@ describe('SearchBarComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SearchBarComponent]
+      imports: [SearchBarComponent],
+      providers: [provideNoopAnimations()]
     })
     .compileComponents();
 
