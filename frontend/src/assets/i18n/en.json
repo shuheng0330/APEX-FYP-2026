@@ -1430,7 +1430,8 @@
         }
     },
     "APP": {
-        "TITLE": "TBM Staff Appraisal and Training Automation Platform"
+        "TITLE": "Staff Appraisal and Training Automation Platform",
+        "SHORT_NAME": "APEX"
     },
     "NOTIFICATION": {
         "ERR": {

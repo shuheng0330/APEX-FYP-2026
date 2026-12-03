@@ -1,6 +1,7 @@
 # Restore-only release tooling
 
-These tools preserve the verified APEX fictional Stakeholder UAT release process.
+These tools support APEX — Staff Appraisal and Training Automation Platform,
+and preserve its verified fictional Stakeholder UAT release process.
 They are not a fresh-database installer, a production migration policy or approval
 to deploy, change a database, enable services or call Gemini.
 
@@ -103,6 +104,9 @@ provider bodies, raw prompts, runtime journals, dumps and test outputs out of Gi
 
 Promote the same verified JAR only after destination compatibility and deployment
 approval. Keep database, HTTPS, storage, mail, scheduling and AI settings external.
+For future approved deployment, set external `APP_NAME=APEX` for the email sender
+display name; align any explicit `server.name` override too. This is display text,
+not a change to `spring.application.name`, addresses or service identifiers.
 The local rehearsal does not establish TBM's server topology or production policy.
 Future production deployment needs a separately approved migration strategy,
 backup and recovery procedures, service configuration and real-data safeguards.

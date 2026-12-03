@@ -93,6 +93,6 @@ export class AppTopHeaderComponent implements OnInit, OnDestroy {
       this.page = { title: 'ANNUAL_APPRAISAL.REVIEW_DETAIL_TITLE', group: 'NAV.PERFORMANCE_APPRAISAL' }; return;
     }
     this.page = this.pageMap.find(item => url.startsWith(item.prefix))?.page
-      ?? { title: 'TBM Staff Platform', group: 'Workspace' };
+      ?? { title: 'APP.TITLE', group: 'Workspace' };
   }
 }
