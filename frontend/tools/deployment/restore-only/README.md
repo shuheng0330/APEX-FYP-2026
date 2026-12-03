@@ -1,112 +1,160 @@
-# Restore-only release tooling
+# Restore-only APEX release
 
-These tools support APEX — Staff Appraisal and Training Automation Platform,
-and preserve its verified fictional Stakeholder UAT release process.
-They are not a fresh-database installer, a production migration policy or approval
-to deploy, change a database, enable services or call Gemini.
+This specialised process packages APEX — Staff Appraisal and Training Automation
+Platform for the approved fictional Stakeholder UAT database restore. It is not a
+fresh installer, a production migration policy or the ordinary developer build.
+Use the root README/SETUP for development.
 
-## Retained tools
+## Inputs And Prerequisites
 
-| Category | Files | Purpose |
-| --- | --- | --- |
-| Release packaging | Build-RestoreOnlyRelease.ps1, ReleaseRules.psd1 | Archive tracked build inputs, apply reviewed staged safeguards, build and record a release manifest. |
-| Resource protection | Protect-TemplateExamples.ps1 | Replace example email addresses in staged Excel templates and verify other workbook parts are unchanged. |
-| Artifact inspection | Inspect-RestoreOnlyJar.ps1 | Check required resources, Angular asset hashes, migration exclusions, template contents and targeted privacy signatures. |
-| Historical overlays | background-job-switches.patch, logout-revocation.patch, spa-routing.patch, appraisal-validator-diagnostics.patch, appraisal-contract.patch | Reproduce the accepted source changes over the historical base revision only. |
-| Verification | AppraisalContractPreview.java, appraisal-prompt-preview.test.mjs | Verify native typed serialization and exact prompt bytes against a privately supplied approved capture and packaged runtime output. |
-| Diagnostic verification | gemini-status-relay.mjs, gemini-status-relay.test.mjs | Verify one-request, exact-prompt and status-only diagnostics with loopback stubs. |
+Use PowerShell 7, Git, Java 21, Node.js 22/npm, a Chromium installation supported by
+Karma (set CHROME_BIN if necessary), and PostgreSQL 18 client tools. The Maven
+wrapper and npm dependency caches must be available: commands run offline. Obtain
+approval separately before downloading any missing dependencies.
 
-Temporary database, password, vault, service activation and scenario orchestration
-helpers are deliberately not part of this versioned toolset. Existing copies and
-their evidence remain local. The verification tools do not require those helpers
-as code dependencies; they do require the private capture inputs described below.
+Select a reviewed full 40-character Git commit SHA. All application inputs are
+archived from that revision; untracked and uncommitted application files are not
+copied. Source must include the permanent deployment fixes and all required tests.
+The normal release also requires the five permanent tools below to match that
+revision. Compare tooling text with CRLF normalised to LF; the manifest records
+those hashes and the committed source archive hash.
 
-## Packaging prerequisites
+Supply both sealed fictional inputs through explicit paths:
+- DatasetDumpPath: the approved PostgreSQL dump.
+- DatasetArchivePath: the approved companion dataset ZIP.
 
-- PowerShell 7, Git, Node.js 22/npm, Java 21 and PostgreSQL 18 client tools.
-- The Maven wrapper dependency cache; packaging currently uses Maven offline.
-  npm may contact its registry for uncached dependencies.
-- The separately authorised sealed fictional dataset files at
-  `frontend/docs/stakeholder-uat/20261116-candidate/stakeholder-baseline.dump`
-  and `stakeholder-dataset-v3.zip`. Neither file belongs in Git.
-- Run commands from `frontend`. Use a new RunId for every build.
+ReleaseRules.psd1 pins both approved SHA-256 values. Input filenames/locations do
+not substitute for hash verification. Inputs are read only and never included in
+the release. PostgreSQL is used only to inspect the archive ledger offline; this
+process never restores a database or starts APEX.
 
-The recipe verifies the dataset hashes and reads the archive ledger offline. It
-does not restore PostgreSQL, start APEX or make provider calls. Build outputs,
-private staging trees and logs stay under the ignored `frontend/outputs/`.
+Run from frontend. Use a fresh RunId; an existing run is never overwritten.
 
-## Historical release recipe
+## Prepare Without Building
 
-The following recipe records the accepted overlay-based process. Do not execute
-it merely to create this Git baseline:
+For Step 10 validation, or to inspect the preparation before a separately approved
+build:
 
 ```powershell
 ./tools/deployment/restore-only/Build-RestoreOnlyRelease.ps1 `
-  -Revision c34cbcfa1b2f0c2a001b0717189b9dc1d9921e3b `
-  -RunId '<new-run-id>' -WithBackgroundJobSwitches `
-  -WithLogoutRevocation -WithSpaRouting -WithAppraisalValidatorFix -WithAppraisalContract
+  -Revision '<approved-full-commit-sha>' -RunId 'prepare-unique-id' `
+  -DatasetDumpPath 'D:/private/stakeholder-baseline.dump' `
+  -DatasetArchivePath 'D:/private/stakeholder-dataset-v3.zip' `
+  -PrepareOnly
 ```
 
-The permanent Java fixes and regression tests are now in application commit
-`46dd1337a5d3a8c042ea739f1e6819457322541c`. Do not apply these overlays to that
-commit or a descendant containing the fixes.
+PrepareOnly verifies inputs, tools, the V26-V56 ledger, source inventory, test-file
+presence, staged configuration, the Maven resource profile and Excel sanitisation.
+It does not run npm ci, regressions, frontend/backend builds, application startup or
+provider calls. It creates private staging/logs and preparation.json, never a
+release directory or JAR. Its state is PREPARED_ONLY_NO_TESTS_OR_ARTIFACT, not a
+release pass.
 
-**A separate packaging adjustment and clean committed-source verification are
-still required.** The current regression gates depend on the overlay switches,
-and the dataset location is fixed. Simply selecting the new revision and omitting
-the switches is not an approved replacement recipe. Preserve the five overlays
-until the adjusted build has passed; do not edit historical Flyway migrations.
+PrepareOnly may review uncommitted tooling against committed application source;
+toolingMatchesCommit=false and the mismatching names are recorded explicitly.
+Normal release mode refuses this mismatch. Commit the reviewed Step 10 tooling
+before selecting the Step 11 build revision.
 
-For the restore-only artifact, V10, V21, V22 and V24 are excluded in staged copies.
-Original SQL and workbooks remain unchanged. Keep Flyway and automatic Training
-patches disabled and Hibernate at `ddl-auto=validate`. Applying reviewed Training
-patches is a separate supported upgrade operation, not part of packaging.
+## Step 11 Release Build
 
-Artifact inspection is a targeted static audit, not exhaustive PII detection,
-dependency vulnerability scanning or proof of runtime behaviour. Packaging
-manifest limitations describe the build stage, not later rehearsal outcomes.
+Only after separate clean-build approval, use the same command without
+-PrepareOnly and with a new RunId selecting the committed packaging revision.
+There are no overlay switches or test-skip switches.
 
-## Local verification
+The fixed sequence is:
+1. Verify explicit sealed inputs, tool versions, source inventory and tool provenance.
+2. Archive only the selected committed application inputs and permanent tools.
+3. Stage key-free same-origin Angular settings and restore-only resource safeguards.
+4. Sanitise the three Excel example-address templates, preserving all other workbook parts.
+5. Run all 18 required backend suites and verify exact non-empty, failure-free reports.
+6. Run all 18 reviewed frontend spec files and require a completed, positive, zero-failure/skip result.
+7. Build Angular UAT assets, package the backend, inspect the artifact, then publish its JAR and manifest.
 
-The relay tests use loopback stubs, dummy keys and no Gemini requests:
+Backend job/patch-runner tests run separately from application/auth/AI tests.
+The former check normal defaults using mocked contexts; forcibly disabling their
+switches would invalidate those tests. Application integration tests use H2 and
+explicitly disable scheduling, startup scans, patches, email and AI. Dummy process
+settings replace inherited credentials and PostgreSQL opt-ins. Application tests
+also pin the test profile, classpath configuration, H2 connection and loopback
+mail properties; inherited Spring JSON/location overrides are cleared. Process
+environment values are restored afterwards. No real environment files are loaded
+into staging.
 
-```powershell
-node --test ./tools/deployment/restore-only/gemini-status-relay.test.mjs
-```
+Backend gates cover scheduling/patch independence, refresh/logout and route
+security, the appraisal contract, diagnostics, evidence/access and saved-insight
+compatibility. The exact five job and thirteen application suite names are in
+ReleaseRules.psd1.
 
-The prompt regression requires an explicitly selected, existing private native
-preview directory from the approved January 2019 fictional scenario:
+Frontend gates cover the shared review-period picker, its fifteen page
+integrations, sidebar and Training course picker. The exact 18 files are in
+ReleaseRules.psd1. Missing files, native command failures, backend missing/empty/
+failed/skipped suites, and frontend incomplete/failed/skipped runs stop publication.
+No unexpected selected failure is downgraded to a warning.
 
-```powershell
-$env:APEX_PROMPT_PREVIEW = '<absolute private native preview directory>'
-node --test ./tools/deployment/restore-only/appraisal-prompt-preview.test.mjs
-Remove-Item Env:APEX_PROMPT_PREVIEW
-```
+## Five Pre-existing Frontend Failures
 
-It requires the verified JAR's extracted classes and libraries, runtime-oracle
-capture and prompt, plus the original privately approved prompt in the expected
-sibling directory. The current check also expects Java 21 at
-`C:/Program Files/Java/jdk-21/bin/java.exe` and the accepted scenario's prompt
-hash. A clean checkout alone does not supply these private prerequisites.
-Do not fabricate a replacement capture or commit these inputs.
+These unchanged generated TestBed specs lack HttpClient providers and failed on
+both pre-branding source and the Step 9 wider test selection:
+- src/app/pages/login-page/login/login.component.spec.ts
+- src/app/pages/login-page/first-time-login/first-time-login.component.spec.ts
+- src/app/pages/login-page/forgot-password/forgot-password.component.spec.ts
+- src/app/pages/login-page/reset-password/reset-password.component.spec.ts
+- src/app/components/mobile-header/mobile-header.component.spec.ts
 
-The Java reader binds directly to the runtime Evidence type, preserving numeric
-scale and date formatting. It requires byte-for-byte equality with the runtime
-oracle before publishing a preview. Semantic evidence comparison is an additional
-approval check, never a substitute for the exact-byte guard.
+They are outside the explicitly reviewed focused gate, not expected-failure
+exceptions or modified/disabled tests. If included in a run, their failure remains
+fatal. The manifest carries this limitation; this is not a full-suite pass.
+Fixing their test setup requires a separate scoped change. Private Step 9 branding
+fixtures are evidence, not source dependencies of this packaging process.
 
-No verification command above enables AI. The relay CLI has a separate explicit
-live-activation gate; do not activate it without a new approved test window,
-reviewed evidence, quota checks and a one-request reservation. Keep credentials,
-provider bodies, raw prompts, runtime journals, dumps and test outputs out of Git.
+## Permanent Tools And Historical Material
 
-## Deployment boundary
+Only these five files are release-tool inputs and manifest hashes:
+- Build-RestoreOnlyRelease.ps1
+- ReleaseRules.psd1
+- Protect-TemplateExamples.ps1
+- Inspect-RestoreOnlyJar.ps1
+- README.md
 
-Promote the same verified JAR only after destination compatibility and deployment
-approval. Keep database, HTTPS, storage, mail, scheduling and AI settings external.
-For future approved deployment, set external `APP_NAME=APEX` for the email sender
-display name; align any explicit `server.name` override too. This is display text,
-not a change to `spring.application.name`, addresses or service identifiers.
-The local rehearsal does not establish TBM's server topology or production policy.
-Future production deployment needs a separately approved migration strategy,
-backup and recovery procedures, service configuration and real-data safeguards.
+Historical overlays remain unchanged until the clean committed-source build has
+passed: background-job-switches.patch, logout-revocation.patch, spa-routing.patch,
+appraisal-validator-diagnostics.patch and appraisal-contract.patch.
+They are not read, applied or hashed by this recipe. Later local archiving/removal
+needs approval; do not edit or delete them now.
+
+The optional prompt preview and status-relay tools are not normal packaging
+prerequisites. Private AI captures, approved prompt hashes, database source
+registration, DPAPI vaults, account credentials and rehearsal helpers remain outside
+the release. They belong to separately approved deployment/integration activities.
+Never weaken the prompt guard or enable a live provider to make packaging pass.
+
+## Release Integrity And Deployment Boundary
+
+The staged restore-only Maven profile keeps the existing JAR filename and excludes
+V10, V21, V22 and V24 without changing original migrations. Staged YAML enforces
+Hibernate validate, Flyway off, Training patches off, an external/empty Gemini key,
+loopback provider default and disabled credential-trace/mail-debug logging.
+Ordinary developer profiles, Maven coordinates and source settings are unchanged.
+
+The inspector requires appraisal-v2 classes, all four scheduler switches, logging
+safeguards, required runtime assets/templates, exact Angular/resource hashes and
+the existing privacy/signature checks. Inspection is a targeted static audit,
+not exhaustive PII detection, a vulnerability scan or proof of runtime behaviour.
+Excel sanitisation retains its original implementation and strict expected counts.
+
+The final manifest records source revision/archive hash, explicit tool hashes,
+tool versions, regression results and limitations, approved dataset hashes,
+exclusions, sanitisation, inspection and JAR SHA-256. Private paths, credentials,
+raw mail, AI payloads, uploads and database contents are not release inputs.
+The JAR/manifest are assembled and checked in private-release/, then renamed to
+release/ together. Only release/ is distributable; staging, source archive and
+logs stay local.
+The build makes no reproducible-binary claim until independent builds are compared.
+
+Keep runtime settings external. Future deployment uses APP_NAME=APEX for the sender
+display name, without renaming spring.application.name. TBM topology/SMTP/TLS,
+backups, privacy approval and production migration policy need their own review.
+The sealed dataset ends at Training P005; P006-P012 must be applied separately
+through the approved upgrade procedure before current Training workflows.
+A new build is a new candidate: do not overwrite the accepted rehearsal JAR,
+transfer rehearsal-mutated data, or claim earlier runtime acceptance for a new hash.

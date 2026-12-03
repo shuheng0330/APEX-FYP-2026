@@ -1,8 +1,7 @@
 param(
     [Parameter(Mandatory)] [string] $Jar,
     [Parameter(Mandatory)] [string] $StageResources,
-    [Parameter(Mandatory)] [string] $AngularBrowser,
-    [switch] $RequireAppraisalContract
+    [Parameter(Mandatory)] [string] $AngularBrowser
 )
 
 $ErrorActionPreference = 'Stop'
@@ -127,7 +126,7 @@ try {
     $contractVerified = [bool]($contractEntry -and ((Read-ZipEntry $contractEntry).Contains('appraisal-v2')) -and
         ($zip.GetEntry($prefix + 'com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightContract$Analysis.class')) -and
         ($zip.GetEntry($prefix + 'com/tbm/careerpathlearning/service/appraisalinsight/AppraisalInsightContract$Section.class')))
-    if ($RequireAppraisalContract -and !$contractVerified) { throw 'Appraisal contract classes/version missing' }
+    if (!$contractVerified) { throw 'Required appraisal contract classes/version missing' }
     $manifest = Read-ZipEntry ($zip.GetEntry('META-INF/MANIFEST.MF'))
     $schedulerSwitches = [ordered]@{}
     foreach ($check in @(@('SchedulerConfig','apex.scheduling.enabled'), @('TrainingScheduler','training.workflow-scheduler.enabled'),
@@ -135,10 +134,20 @@ try {
         $e = $zip.GetEntry($prefix + 'com/tbm/careerpathlearning/scheduler/' + $check[0] + '.class')
         $schedulerSwitches[$check[1]] = [bool]($e -and (Read-ZipEntry $e).Contains($check[1]))
     }
+    if (@($schedulerSwitches.Values | Where-Object { $_ -ne $true }).Count) {
+        throw 'Required scheduler configuration switches missing'
+    }
+    $traceDisabled = $true
+    foreach ($logger in @('me.paulschwarz.springdotenv','com.tbm.careerpathlearning.aspect.LoggingAspect','org.hibernate.orm.jdbc.bind')) {
+        if ($config -notmatch ('(?m)^    ' + [regex]::Escape($logger) + ': OFF\r?$')) { $traceDisabled = $false }
+    }
+    $traceDisabled = $traceDisabled -and ($config -match '(?m)^      mail\.debug: false\r?$') -and
+        ($config -match '(?m)^    org\.springframework\.boot\.context\.config: INFO\r?$')
     [pscustomobject]@{
         Jar = [IO.Path]::GetFileName($jarPath)
         SHA256 = (Get-FileHash -LiteralPath $jarPath).Hash.ToLowerInvariant()
         AppraisalContractVerified = $contractVerified
+        CredentialTraceLoggingDisabled = [bool]$traceDisabled
         Bytes = (Get-Item -LiteralPath $jarPath).Length
         ApplicationFiles = $app.Count
         DependencyJars = $libs.Count
