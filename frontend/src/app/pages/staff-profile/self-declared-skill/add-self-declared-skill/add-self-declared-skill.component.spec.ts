@@ -1,4 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { AddSelfDeclaredSkillComponent } from './add-self-declared-skill.component';
 
@@ -8,7 +12,8 @@ describe('AddSelfDeclaredSkillComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AddSelfDeclaredSkillComponent]
+      imports: [AddSelfDeclaredSkillComponent, TranslateModule.forRoot()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()]
     })
     .compileComponents();
 

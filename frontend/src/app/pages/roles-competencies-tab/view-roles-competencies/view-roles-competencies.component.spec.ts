@@ -1,4 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateModule } from '@ngx-translate/core';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { ViewRolesCompetenciesComponent } from './view-roles-competencies.component';
 
@@ -8,7 +12,8 @@ describe('ViewRolesCompetenciesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ViewRolesCompetenciesComponent]
+      imports: [ViewRolesCompetenciesComponent, TranslateModule.forRoot()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()]
     })
     .compileComponents();
 

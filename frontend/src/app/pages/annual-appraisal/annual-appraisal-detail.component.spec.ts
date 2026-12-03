@@ -588,10 +588,20 @@ describe('Full-page annual appraisal details', () => {
         expect(view.getComputedStyle(doc.querySelector('.appraisal-detail-heading')!).position).toBe('sticky');
         const tools = doc.querySelector<HTMLElement>('.detail-tools')!;
         expect(tools).not.toBeNull();
-        if (tools) expect(view.getComputedStyle(tools).alignItems).toBe(width > 900 ? 'flex-end' : 'flex-start');
-        if (tools && width > 900) {
+        if (tools) {
+          const edge = width > 900 ? 'right' : 'left';
           const header = doc.querySelector<HTMLElement>('.appraisal-detail-heading')!;
-          expect(Math.abs(tools.getBoundingClientRect().right - header.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+          const toolsRect = tools.getBoundingClientRect();
+          const headerRect = header.getBoundingClientRect();
+          expect(Math.abs(toolsRect[edge] - headerRect[edge])).withContext(`tools at ${width}px`).toBeLessThanOrEqual(1);
+          const children = Array.from(tools.children);
+          expect(children.length).toBe(2);
+          for (const child of children) {
+            const rect = child.getBoundingClientRect();
+            expect(Math.abs(rect[edge] - toolsRect[edge])).withContext(`${child.className} at ${width}px`).toBeLessThanOrEqual(1);
+            expect(rect.left).toBeGreaterThanOrEqual(headerRect.left - 1);
+            expect(rect.right).toBeLessThanOrEqual(headerRect.right + 1);
+          }
         }
         expect(view.getComputedStyle(doc.querySelector('.detail-deadline')!).textAlign).toBe(width > 900 ? 'right' : 'left');
       }

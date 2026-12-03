@@ -94,11 +94,14 @@ describe('Individual KPI navigation', () => {
     const menu = new SideMenuComponent(jasmine.createSpyObj<Router>('router', ['navigate']), auth);
     const personal = menu.navItems.find(item => item.key === 'NAV.MY_PERFORMANCE')!;
     const team = menu.navItems.find(item => item.key === 'NAV.TEAM_PERFORMANCE')!;
+    const visibleRoutes = (group: typeof personal) => group.children?.filter(item => menu.hasAccess(item)).map(item => item.route);
     expect(menu.hasVisibleChildren(personal)).toBeTrue(); expect(menu.hasVisibleChildren(team)).toBeFalse();
+    expect(visibleRoutes(personal)).toEqual(['/my-performance/dashboard', '/my-performance/my-kpi-plan', '/my-performance/my-assessments']);
     auth.hasRole.and.callFake(permission => permission === 'CAN_REVIEW_INDIVIDUAL_KPI');
     expect(menu.hasVisibleChildren(team)).toBeTrue(); expect(menu.hasVisibleChildren(personal)).toBeFalse();
-    expect(personal.children?.[0].route).toBe('/my-performance/my-kpi-plan');
-    expect(team.children?.[0].route).toBe('/team-performance/team-reviews');
+    expect(visibleRoutes(team)).toEqual(['/team-performance/team-reviews']);
+    auth.hasRole.and.callFake(permission => ['CAN_REVIEW_INDIVIDUAL_KPI', 'CAN_VIEW_TEAM_PERFORMANCE'].includes(permission));
+    expect(visibleRoutes(team)).toEqual(['/team-performance/dashboard', '/team-performance/team-reviews']);
     const children = routes.find(route => route.path === '')?.children ?? [];
     expect(children.find(route => route.path === 'my-performance/my-kpi-plan')?.data?.['requiredRoles']).toEqual(['ROLE_USER']);
     expect(children.find(route => route.path === 'team-performance/team-reviews')?.data?.['requiredRoles']).toEqual(['CAN_REVIEW_INDIVIDUAL_KPI', 'CAN_REVIEW_KPI_ASSESSMENT', 'CAN_REVIEW_ATTITUDE_EVALUATION']);

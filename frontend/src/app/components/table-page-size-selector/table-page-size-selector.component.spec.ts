@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { TablePageSizeSelectorComponent } from './table-page-size-selector.component';
 
@@ -8,7 +10,8 @@ describe('TablePageSizeSelectorComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TablePageSizeSelectorComponent]
+      imports: [TablePageSizeSelectorComponent, TranslateModule.forRoot()],
+      providers: [provideNoopAnimations()]
     })
     .compileComponents();
 
