@@ -21,6 +21,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
@@ -218,6 +219,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
+    @Transactional
     public ResponseEntity<?> refresh(HttpServletRequest request, HttpServletResponse response) throws Exception {
         String refreshToken = Arrays.stream(Optional.ofNullable(request.getCookies()).orElse(new Cookie[0]))
                 .filter(c -> "sb-refresh".equals(c.getName()))
@@ -266,7 +268,11 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletResponse response) {
+    public ResponseEntity<?> logout(@CookieValue(name = "sb-refresh", required = false) String refreshToken,
+                                    HttpServletResponse response) {
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            staffRefreshTokenService.revokeByToken(refreshToken);
+        }
         // Delete refresh token cookie
         ResponseCookie sbRefreshCookie = ResponseCookie.from("sb-refresh", "")
                 .httpOnly(true)

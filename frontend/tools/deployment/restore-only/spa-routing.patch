@@ -1,0 +1,59 @@
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/config/SecurityConfig.java b/backend/src/main/java/com/tbm/careerpathlearning/config/SecurityConfig.java
+index 71b1ff2..f05e915 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/config/SecurityConfig.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/config/SecurityConfig.java
+@@ -68,7 +68,15 @@ public class SecurityConfig {
+                                 "/*.css"
+                         ).permitAll()
+ 
+-                        // SPA frontend routes (forwarded to index.html) //TODO: list all Angular routes
++                        // Page navigation has no bearer header; Angular guards and API checks still apply.
++                        .requestMatchers(org.springframework.http.HttpMethod.GET,
++                                "/appraisals/**", "/team-performance/**", "/my-performance/**",
++                                "/kpi-management/**", "/kpi-administration/**", "/my-learning/**",
++                                "/sop/**", "/learning-materials/**", "/learning-management/**",
++                                "/access-denied"
++                        ).permitAll()
++
++                        // Existing SPA routes (forwarded to index.html).
+                         .requestMatchers(
+                                 "/org-chart/**",
+                                 "/career-pathway/**",
+diff --git a/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java b/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java
+index 5d6c39b..0a9e77f 100644
+--- a/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java
++++ b/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java
+@@ -40,6 +40,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ @Transactional
+ public class AuthIntegrationTest {
+ 
++    @Test
++    void frontendDeepLinksAndRefreshForwardWithoutApiCredentials() throws Exception {
++        for (String route : java.util.List.of("/appraisals/review/7",
++                "/team-performance/team-appraisals", "/my-performance/dashboard",
++                "/kpi-management/company-kpis", "/kpi-administration/review-periods",
++                "/my-learning", "/my-learning/course/1", "/sop/scoreboard",
++                "/learning-materials/1/preview", "/learning-management/1/preview", "/access-denied")) {
++            for (int navigation = 0; navigation < 2; navigation++) {
++                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(route))
++                        .andExpect(status().isOk())
++                        .andExpect(forwardedUrl("/index.html"));
++            }
++        }
++    }
++
++    @Test
++    void frontendAllowlistDoesNotExposeApisOrOtherMethods() throws Exception {
++        for (String route : java.util.List.of("/api/annual-kpi-review-periods",
++                "/api/annual-performance/organisation", "/api/unknown-path")) {
++            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(route))
++                    .andExpect(status().isUnauthorized());
++        }
++        mockMvc.perform(post("/appraisals/review/7")).andExpect(status().isUnauthorized());
++        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/not-a-frontend-route"))
++                .andExpect(status().isUnauthorized());
++    }
++
+     @Autowired
+     private MockMvc mockMvc;
+ 

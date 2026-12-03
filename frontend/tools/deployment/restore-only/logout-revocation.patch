@@ -1,0 +1,154 @@
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/controller/AuthController.java b/backend/src/main/java/com/tbm/careerpathlearning/controller/AuthController.java
+index 4f5a8a9..a55b549 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/controller/AuthController.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/controller/AuthController.java
+@@ -21,6 +21,7 @@ import org.springframework.security.core.Authentication;
+ import org.springframework.security.core.GrantedAuthority;
+ import org.springframework.security.core.authority.SimpleGrantedAuthority;
+ import org.springframework.security.core.context.SecurityContextHolder;
++import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.web.bind.annotation.*;
+ 
+ import java.time.Duration;
+@@ -218,6 +219,7 @@ public class AuthController {
+     }
+ 
+     @PostMapping("/refresh")
++    @Transactional
+     public ResponseEntity<?> refresh(HttpServletRequest request, HttpServletResponse response) throws Exception {
+         String refreshToken = Arrays.stream(Optional.ofNullable(request.getCookies()).orElse(new Cookie[0]))
+                 .filter(c -> "sb-refresh".equals(c.getName()))
+@@ -266,7 +268,11 @@ public class AuthController {
+     }
+ 
+     @PostMapping("/logout")
+-    public ResponseEntity<?> logout(HttpServletResponse response) {
++    public ResponseEntity<?> logout(@CookieValue(name = "sb-refresh", required = false) String refreshToken,
++                                    HttpServletResponse response) {
++        if (refreshToken != null && !refreshToken.isBlank()) {
++            staffRefreshTokenService.revokeByToken(refreshToken);
++        }
+         // Delete refresh token cookie
+         ResponseCookie sbRefreshCookie = ResponseCookie.from("sb-refresh", "")
+                 .httpOnly(true)
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/repository/StaffRefreshTokenRepository.java b/backend/src/main/java/com/tbm/careerpathlearning/repository/StaffRefreshTokenRepository.java
+index 9af272e..2994313 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/repository/StaffRefreshTokenRepository.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/repository/StaffRefreshTokenRepository.java
+@@ -1,7 +1,10 @@
+ package com.tbm.careerpathlearning.repository;
+ 
+ import com.tbm.careerpathlearning.model.StaffRefreshToken;
++import jakarta.persistence.LockModeType;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Lock;
++import org.springframework.data.jpa.repository.Modifying;
+ import org.springframework.data.jpa.repository.Query;
+ import org.springframework.data.repository.query.Param;
+ import org.springframework.stereotype.Repository;
+@@ -17,5 +20,10 @@ public interface StaffRefreshTokenRepository extends JpaRepository<StaffRefreshT
+     @Query("SELECT srt FROM StaffRefreshToken srt WHERE srt.staffId IN (:staffIds)")
+     List<StaffRefreshToken> findAllByIdIn(@Param("staffIds") Set<UUID> staffIds);
+ 
++    @Lock(LockModeType.PESSIMISTIC_WRITE)
+     Optional<StaffRefreshToken> getByToken(String token);
++
++    @Modifying(flushAutomatically = true, clearAutomatically = true)
++    @Query("UPDATE StaffRefreshToken srt SET srt.token = null WHERE srt.token = :token")
++    void revokeByToken(@Param("token") String token);
+ }
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/service/StaffRefreshTokenService.java b/backend/src/main/java/com/tbm/careerpathlearning/service/StaffRefreshTokenService.java
+index 12d222a..fbe9531 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/service/StaffRefreshTokenService.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/service/StaffRefreshTokenService.java
+@@ -16,6 +16,8 @@ public interface StaffRefreshTokenService {
+ 
+     Optional<StaffRefreshTokenDto> getStaffRefreshTokenByToken(String token);
+ 
++    void revokeByToken(String token);
++
+     List<StaffRefreshTokenDto> getStaffRefreshTokenByIdIn(Set<UUID> ids);
+ 
+     StaffRefreshTokenDto updateStaffRefreshToken(UUID id, StaffRefreshTokenDto dto);
+diff --git a/backend/src/main/java/com/tbm/careerpathlearning/service/impl/StaffRefreshTokenServiceImpl.java b/backend/src/main/java/com/tbm/careerpathlearning/service/impl/StaffRefreshTokenServiceImpl.java
+index ff26d54..c7369a6 100644
+--- a/backend/src/main/java/com/tbm/careerpathlearning/service/impl/StaffRefreshTokenServiceImpl.java
++++ b/backend/src/main/java/com/tbm/careerpathlearning/service/impl/StaffRefreshTokenServiceImpl.java
+@@ -54,10 +54,18 @@ public class StaffRefreshTokenServiceImpl implements StaffRefreshTokenService {
+     }
+ 
+     @Override
++    @Transactional
+     public Optional<StaffRefreshTokenDto> getStaffRefreshTokenByToken(String token) {
+         return staffRefreshTokenRepository.getByToken(token).map(appMapper::toDto);
+     }
+ 
++    @Override
++    @Transactional
++    public void revokeByToken(String token) {
++        // Keep the row: subsequent logins replace its token.
++        staffRefreshTokenRepository.revokeByToken(token);
++    }
++
+     @Override
+     public List<StaffRefreshTokenDto> getStaffRefreshTokenByIdIn(Set<UUID> ids) {
+         return staffRefreshTokenRepository.findAllById(ids).stream().map(appMapper::toDto).collect(Collectors.toList());
+diff --git a/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java b/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java
+index acb66d2..5d6c39b 100644
+--- a/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java
++++ b/backend/src/test/java/com/tbm/careerpathlearning/integration/AuthIntegrationTest.java
+@@ -32,11 +32,10 @@ import static org.assertj.core.api.Assertions.assertThat;
+ import static org.mockito.ArgumentMatchers.*;
+ import static org.mockito.Mockito.verify;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+ 
+ @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+-@AutoConfigureMockMvc
++@AutoConfigureMockMvc(printOnlyOnFailure = false, print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
+ @ActiveProfiles("test")
+ @Transactional
+ public class AuthIntegrationTest {
+@@ -301,17 +300,37 @@ public class AuthIntegrationTest {
+         MvcResult loginResult = mockMvc.perform(post("/auth/login")
+                         .contentType(MediaType.APPLICATION_JSON)
+                         .content(objectMapper.writeValueAsString(req)))
+-                .andDo(print())
+                 .andReturn();
+ 
+         Cookie refreshCookie = loginResult.getResponse().getCookie("sb-refresh");
+         assertThat(refreshCookie).isNotNull();
+ 
+-        // 2. Call Refresh Endpoint
+-        mockMvc.perform(post("/auth/refresh")
++        Cookie rotated = mockMvc.perform(post("/auth/refresh")
+                         .cookie(refreshCookie))
+                 .andExpect(status().isOk())
+-                .andExpect(jsonPath("$.accessToken").exists());
++                .andExpect(jsonPath("$.accessToken").exists())
++                .andReturn().getResponse().getCookie("sb-refresh");
++        assertThat(rotated).isNotNull();
++        assertThat(rotated.getValue().equals(refreshCookie.getValue())).isFalse();
++
++        // An outdated cookie must not revoke the replacement session.
++        mockMvc.perform(post("/auth/logout").cookie(refreshCookie))
++                .andExpect(status().isNoContent());
++        assertThat(staffRefreshTokenRepository.findById(activeStaff.getId()).orElseThrow().getToken()
++                .equals(rotated.getValue())).isTrue();
++
++        mockMvc.perform(post("/auth/logout").cookie(rotated))
++                .andExpect(status().isNoContent())
++                .andExpect(cookie().maxAge("sb-refresh", 0));
++        assertThat(staffRefreshTokenRepository.findById(activeStaff.getId()).orElseThrow().getToken()).isNull();
++        mockMvc.perform(post("/auth/refresh").cookie(rotated))
++                .andExpect(status().isForbidden());
++
++        mockMvc.perform(post("/auth/login")
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content(objectMapper.writeValueAsString(req)))
++                .andExpect(status().isOk())
++                .andExpect(cookie().exists("sb-refresh"));
+     }
+ 
+     // --- Scenario 5: Logout ---

@@ -11,8 +11,8 @@
     <groupId>com.tbm.careerpathlearning</groupId>
     <artifactId>career-path-learning-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>career-path-learning-backend</name>
-    <description>Career Pathway Planning and Learning Management System - Backend Service</description>
+    <name>APEX</name>
+    <description>APEX — Staff Appraisal and Training Automation Platform</description>
     <url/>
     <licenses>
         <license/>

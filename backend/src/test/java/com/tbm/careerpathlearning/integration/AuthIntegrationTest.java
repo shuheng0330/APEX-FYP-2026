@@ -32,14 +32,40 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(printOnlyOnFailure = false, print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 @Transactional
 public class AuthIntegrationTest {
+
+    @Test
+    void frontendDeepLinksAndRefreshForwardWithoutApiCredentials() throws Exception {
+        for (String route : java.util.List.of("/appraisals/review/7",
+                "/team-performance/team-appraisals", "/my-performance/dashboard",
+                "/kpi-management/company-kpis", "/kpi-administration/review-periods",
+                "/my-learning", "/my-learning/course/1", "/sop/scoreboard",
+                "/learning-materials/1/preview", "/learning-management/1/preview", "/access-denied")) {
+            for (int navigation = 0; navigation < 2; navigation++) {
+                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(route))
+                        .andExpect(status().isOk())
+                        .andExpect(forwardedUrl("/index.html"));
+            }
+        }
+    }
+
+    @Test
+    void frontendAllowlistDoesNotExposeApisOrOtherMethods() throws Exception {
+        for (String route : java.util.List.of("/api/annual-kpi-review-periods",
+                "/api/annual-performance/organisation", "/api/unknown-path")) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(route))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(post("/appraisals/review/7")).andExpect(status().isUnauthorized());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/not-a-frontend-route"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -301,17 +327,37 @@ public class AuthIntegrationTest {
         MvcResult loginResult = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andDo(print())
                 .andReturn();
 
         Cookie refreshCookie = loginResult.getResponse().getCookie("sb-refresh");
         assertThat(refreshCookie).isNotNull();
 
-        // 2. Call Refresh Endpoint
-        mockMvc.perform(post("/auth/refresh")
+        Cookie rotated = mockMvc.perform(post("/auth/refresh")
                         .cookie(refreshCookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").exists());
+                .andExpect(jsonPath("$.accessToken").exists())
+                .andReturn().getResponse().getCookie("sb-refresh");
+        assertThat(rotated).isNotNull();
+        assertThat(rotated.getValue().equals(refreshCookie.getValue())).isFalse();
+
+        // An outdated cookie must not revoke the replacement session.
+        mockMvc.perform(post("/auth/logout").cookie(refreshCookie))
+                .andExpect(status().isNoContent());
+        assertThat(staffRefreshTokenRepository.findById(activeStaff.getId()).orElseThrow().getToken()
+                .equals(rotated.getValue())).isTrue();
+
+        mockMvc.perform(post("/auth/logout").cookie(rotated))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("sb-refresh", 0));
+        assertThat(staffRefreshTokenRepository.findById(activeStaff.getId()).orElseThrow().getToken()).isNull();
+        mockMvc.perform(post("/auth/refresh").cookie(rotated))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(cookie().exists("sb-refresh"));
     }
 
     // --- Scenario 5: Logout ---

@@ -16,6 +16,8 @@ public interface StaffRefreshTokenService {
 
     Optional<StaffRefreshTokenDto> getStaffRefreshTokenByToken(String token);
 
+    void revokeByToken(String token);
+
     List<StaffRefreshTokenDto> getStaffRefreshTokenByIdIn(Set<UUID> ids);
 
     StaffRefreshTokenDto updateStaffRefreshToken(UUID id, StaffRefreshTokenDto dto);

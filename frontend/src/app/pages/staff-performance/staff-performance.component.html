@@ -9,10 +9,8 @@
     </div></div>
     <div class="period-controls">
       <div class="field"><label for="performance-period">{{ 'ANNUAL_APPRAISAL.PERIOD' | translate }}</label>
-        <nz-select nzId="performance-period" [ngModel]="periodId" (ngModelChange)="changePeriod($event)" [nzDisabled]="loading || !periods.length"
-          [nzPlaceHolder]="'STAFF_PERFORMANCE.SELECT_PERIOD' | translate">
-          @for (period of periods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name" /> }
-        </nz-select>
+        <app-review-period-picker inputId="performance-period" [value]="periodId" (valueChange)="$event !== null && changePeriod($event)" [disabled]="loading || !periods.length"
+          [placeholder]="'STAFF_PERFORMANCE.SELECT_PERIOD' | translate" [periods]="periods" />
       </div>
       <button nz-button type="button" [disabled]="loading" (click)="refreshDetails()">{{ 'ANNUAL_APPRAISAL.REFRESH_DETAILS' | translate }}</button>
     </div>

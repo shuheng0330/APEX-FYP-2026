@@ -51,7 +51,7 @@ describe('My KPI Plan', () => {
     const onOk = modal.confirm.calls.mostRecent().args[0]?.nzOnOk;
     if (onOk && !(onOk instanceof EventEmitter)) onOk(undefined);
   }
-  for (const target of ['.ant-select-selection-item', '.ant-select-arrow']) {
+  for (const target of ['.period-label', '.period-chevron']) {
     it(`opens the Review Period from ${target} and loads another period`, fakeAsync(() => {
       component.periods = [period(), period(2)];
       fixture.detectChanges(); tick(); fixture.detectChanges();
@@ -60,9 +60,9 @@ describe('My KPI Plan', () => {
       trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       trigger.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); trigger.click();
       fixture.detectChanges(); tick(); fixture.detectChanges();
-      const open = select.classList.contains('ant-select-open'); expect(open).toBeTrue();
+      const open = select.querySelector('button')?.getAttribute('aria-expanded') === 'true'; expect(open).toBeTrue();
       if (!open) return;
-      document.querySelectorAll<HTMLElement>('.cdk-overlay-container nz-option-item')[1].click();
+      document.querySelectorAll<HTMLElement>('.period-popup [role="option"]')[1].click();
       fixture.detectChanges(); tick(); fixture.detectChanges();
       expect(component.periodId).toBe(2); expect(api.assigned).toHaveBeenCalledWith(2);
       expect(api.create).not.toHaveBeenCalled(); expect(api.update).not.toHaveBeenCalled();
@@ -76,10 +76,11 @@ describe('My KPI Plan', () => {
     for (const state of ['busy', 'drawerVisible'] as const) {
       component[state] = true; fixture.detectChanges();
       const select: HTMLElement = fixture.nativeElement.querySelector('.plan-picker');
-      const trigger = select.querySelector<HTMLElement>('.ant-select-selector')!;
+      const trigger = select.querySelector('button')!;
+      expect(trigger.disabled).toBeTrue();
       trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); trigger.click();
       fixture.detectChanges(); tick(); fixture.detectChanges();
-      expect(select.classList.contains('ant-select-open')).toBeFalse();
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
       component[state] = false;
     }
   }));

@@ -56,7 +56,8 @@ describe('Department KPI plan workspace', () => {
     { name: 'Review Period', property: 'periodId' as const, index: 0, next: 2 },
     { name: 'Department', property: 'departmentId' as const, index: 1, next: 3 }
   ]) {
-    for (const target of ['.ant-select-selection-item', '.ant-select-arrow']) {
+    const periodPicker = field.property === 'periodId';
+    for (const target of periodPicker ? ['.period-label', '.period-chevron'] : ['.ant-select-selection-item', '.ant-select-arrow']) {
       it(`opens ${field.name} from ${target} and accepts another value`, fakeAsync(() => {
         component.periods = [period(), { ...period(), id: 2, name: '2029 Annual Review' }];
         component.departments = [{ id: 2, name: 'Retail Sales' }, { id: 3, name: 'IT' }];
@@ -66,9 +67,11 @@ describe('Department KPI plan workspace', () => {
         trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
         trigger.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); trigger.click();
         fixture.detectChanges(); tick(); fixture.detectChanges();
-        const open = select.classList.contains('ant-select-open'); expect(open).toBeTrue();
+        const open = periodPicker ? select.querySelector('button')?.getAttribute('aria-expanded') === 'true' : select.classList.contains('ant-select-open');
+        expect(open).toBeTrue();
         if (!open) return;
-        document.querySelectorAll<HTMLElement>('.cdk-overlay-container nz-option-item')[1].click();
+        const optionSelector = periodPicker ? '.period-popup [role="option"]' : '.cdk-overlay-container nz-option-item';
+        document.querySelectorAll<HTMLElement>(optionSelector)[1].click();
         fixture.detectChanges(); tick(); fixture.detectChanges();
         expect(component[field.property]).toBe(field.next);
         expect(component[field.property === 'periodId' ? 'departmentId' : 'periodId']).toBe(field.property === 'periodId' ? 2 : 1);
@@ -86,10 +89,11 @@ describe('Department KPI plan workspace', () => {
     for (const state of ['busy', 'drawerVisible'] as const) {
       component[state] = true; fixture.detectChanges();
       for (const select of fixture.nativeElement.querySelectorAll('.plan-picker')) {
-        const trigger: HTMLElement = select.querySelector('.ant-select-selector');
+        const trigger: HTMLElement = select.querySelector('.period-trigger, .ant-select-selector');
         trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); trigger.click();
         fixture.detectChanges(); tick(); fixture.detectChanges();
         expect(select.classList.contains('ant-select-open')).toBeFalse();
+        expect(trigger.getAttribute('aria-expanded')).not.toBe('true');
       }
       component[state] = false;
     }

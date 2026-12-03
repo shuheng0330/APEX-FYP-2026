@@ -1,3 +1,4 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, HostListener, Input, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +6,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { finalize, switchMap, tap, throwError } from 'rxjs';
 import { notificationTarget } from '../../services/notification-navigation';
@@ -18,7 +18,7 @@ import { KpiScoringGuideComponent } from '../kpi-plan/kpi-scoring-guide.componen
 
 @Component({
   selector: 'app-attitude-assessment-reviews', standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, NzButtonModule, NzDrawerModule, NzSelectModule, NzModalModule, KpiScoringGuideComponent, NotificationTargetComponent],
+  imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, TranslateModule, NzButtonModule, NzDrawerModule, NzModalModule, KpiScoringGuideComponent, NotificationTargetComponent],
   templateUrl: './attitude-assessment-reviews.component.html',
   styleUrls: ['../annual-review-period/review-period.scss', '../kpi-plan/kpi-plan.scss', './my-assessments.component.scss', './kpi-assessment-reviews.component.scss', './attitude-assessment-reviews.component.scss']
 })

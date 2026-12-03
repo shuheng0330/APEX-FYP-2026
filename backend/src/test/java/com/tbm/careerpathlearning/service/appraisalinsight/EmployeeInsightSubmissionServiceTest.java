@@ -129,4 +129,35 @@ class EmployeeInsightSubmissionServiceTest {
         assertThrows(AccessDeniedException.class,()->service.get(12L,999L,UUID.randomUUID()));
         verify(evidence,never()).capture(any());verify(gemini,never()).generateAppraisalJson(any());
     }
+    @Test void legacySavedSummaryRemainsExactDuringHrReviewAfterContractChange() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        String saved = """
+                {"performanceSummary":[{"text":"The final score was 78.50%.","evidenceIds":["PERIOD"]}],
+                 "keyStrengths":[{"text":"Detailed evidence is limited.","evidenceIds":["GAPS"]}],
+                 "areasForImprovement":[{"text":"No specific area is established.","evidenceIds":["GAPS"]}],
+                 "performanceTrend":[{"text":"No history is supplied.","evidenceIds":["GAPS"]}],
+                 "appraisalConsiderations":{
+                   "promotionDiscussion":{"text":"Promotion readiness is not established.","evidenceIds":["GAPS"]},
+                   "salaryIncrementDiscussion":{"text":"There is insufficient evidence to discuss a salary increment.","evidenceIds":["GAPS"]}},
+                 "informationGaps":[{"text":"Higher-role evidence is not recorded.","evidenceIds":["GAPS"]}]}
+                """;
+        var original = generation(2,"old"); original.setTemplateVersion("appraisal-v1");
+        original.setSummary(json.readValue(saved, AppraisalInsightDto.Summary.class));
+        var link = new EmployeeInsightSubmissionLink(); link.setAppraisalId(12L); link.setParticipantId(7L);
+        link.setGenerationId(original.getId());
+        when(activity.findAllByAppraisalIdOrderByIdAsc(12L)).thenReturn(List.of(event(19,"SUBMITTED")));
+        when(links.findById(19L)).thenReturn(Optional.of(link));
+        when(generations.findById(original.getId())).thenReturn(Optional.of(original));
+        when(gemini.appraisalModel()).thenReturn("a-different-current-model");
+        var historical = service.get(12L,19L,UUID.randomUUID()).insight();
+        assertEquals("appraisal-v1", historical.templateVersion());
+        assertEquals(json.readTree(saved), json.valueToTree(historical.summary()));
+        verify(generations,never()).save(any()); verify(gemini,never()).generateAppraisalJson(any());
+    }
+    @Test void legacyTemplateIsNotSilentlyRelinkedAsANewContractGeneration() {
+        var original = generation(1,"current"); original.setTemplateVersion("appraisal-v1");
+        when(generations.findAllByParticipantIdOrderByCreatedAtDescIdDesc(7L)).thenReturn(List.of(original));
+        service.submitted(new KpiNotificationEvents.Appraisal(a,event(19,"SUBMITTED"),actor));
+        verifyNoInteractions(links); verify(generations,never()).save(any());
+    }
 }

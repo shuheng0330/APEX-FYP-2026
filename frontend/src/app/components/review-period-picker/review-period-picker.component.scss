@@ -1,0 +1,11 @@
+:host { display: inline-block; width: 100%; min-width: 0; max-width: 100%; }
+.period-trigger { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.period-trigger[aria-invalid='true'] { border-color: var(--tbm-danger); }
+.period-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.period-chevron { width: 7px; height: 7px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); opacity: .55; }
+.period-popup { padding: 8px; border-radius: 4px; background: var(--tbm-surface, #fff); box-shadow: 0 3px 12px #0002; }
+.period-popup ul { max-height: min(256px, 42vh); overflow: auto; margin: 4px 0 0; padding: 0; list-style: none; }
+.period-popup li { min-height: 32px; padding: 5px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.period-popup li[aria-selected='true'] { font-weight: 600; background: var(--tbm-surface-subtle, #f4f6f8); }
+.period-popup li.active, .period-popup li:hover { outline: 1px solid currentColor; outline-offset: -1px; }
+.period-popup p { margin: 8px 0 0; text-align: center; }

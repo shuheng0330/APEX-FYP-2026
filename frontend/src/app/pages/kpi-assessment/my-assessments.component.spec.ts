@@ -282,8 +282,9 @@ describe('My Assessments - KPI Self-Assessment', () => {
   it('opens the period dropdown when clicking its visible selected value', async () => {
     await fixture.whenStable(); fixture.detectChanges();
     const select = fixture.debugElement.query(By.css('.plan-picker'));
-    select.nativeElement.querySelector('nz-select-item').click(); fixture.detectChanges(); await fixture.whenStable();
-    expect((select.componentInstance as NzSelectComponent).nzOpen).toBeTrue();
+    select.nativeElement.querySelector('.period-label').click(); fixture.detectChanges(); await fixture.whenStable();
+    expect(select.nativeElement.querySelector('button').getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(document.querySelector('.period-popup input'));
     expect(select.nativeElement.closest('label')).toBeNull();
   });
   it('shows a dash for unanswered read-only points without hiding saved points', () => {

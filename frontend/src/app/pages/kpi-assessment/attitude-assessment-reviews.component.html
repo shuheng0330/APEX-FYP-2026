@@ -14,10 +14,7 @@
     <input id="attitude-review-search" type="search" [(ngModel)]="search" [disabled]="locked" [placeholder]="'TEAM_REVIEWS.SEARCH_PLACEHOLDER' | translate">
   </div>
   @if (!sharedPeriod) { <div class="field"><label for="attitude-review-period">{{ 'KPI_PLAN.PERIOD' | translate }}</label>
-    <nz-select nzId="attitude-review-period" class="plan-picker" [(ngModel)]="periodId" [nzDisabled]="locked">
-      <nz-option [nzValue]="null" [nzLabel]="'TEAM_REVIEWS.ALL_PERIODS' | translate" />
-      @for (period of periods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name" /> }
-    </nz-select>
+    <app-review-period-picker inputId="attitude-review-period" class="plan-picker" [value]="periodId" [disabled]="locked" (valueChange)="periodId = $event" [periods]="periods" [allPeriods]="true" />
   </div> }
   <button nz-button [disabled]="locked" (click)="load()">{{ 'KPI_ASSISTANCE.REFRESH' | translate }}</button>
 </div></section>

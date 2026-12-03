@@ -27,11 +27,7 @@
           <div class="context-grid">
             <div class="field context-picker">
               <label for="central-result-period">{{ 'KPI_PLAN.PERIOD' | translate }}</label>
-              <nz-select nzId="central-result-period" [ngModel]="periodId" (ngModelChange)="changePeriod($event)" [nzDisabled]="busy">
-                @for (period of periods; track period.id) {
-                  <nz-option [nzValue]="period.id" [nzLabel]="(period.name || '-') + ' (' + ('REVIEW_PERIOD.STATUS.' + period.status | translate) + ')'" />
-                }
-              </nz-select>
+              <app-review-period-picker inputId="central-result-period" [value]="periodId" (valueChange)="$event !== null && changePeriod($event)" [disabled]="busy" [periods]="periods" statusStyle="parentheses" />
             </div>
             @if (options.length) {
             <div class="field">

@@ -8,10 +8,8 @@
     </div>
   </div>
   <div class="field team-period-selector"><label for="team-review-period">{{ 'KPI_PLAN.PERIOD' | translate }}</label>
-    <nz-select nzId="team-review-period" class="plan-picker" [ngModel]="periodId" (ngModelChange)="changePeriod($event)"
-      [nzDisabled]="navigation.pending || periodChanging || periodLoading || busy || drawerVisible" [nzPlaceHolder]="'FORM_VALIDATION.SELECT_PERIOD' | translate">
-      @for (period of periods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name + ' · ' + ('REVIEW_PERIOD.STATUS.' + period.status | translate)" /> }
-    </nz-select>
+    <app-review-period-picker inputId="team-review-period" class="plan-picker" [value]="periodId" (valueChange)="changePeriod($event)"
+      [disabled]="navigation.pending || periodChanging || periodLoading || busy || drawerVisible" [placeholder]="'FORM_VALIDATION.SELECT_PERIOD' | translate" [periods]="periods" statusStyle="dot" />
   </div>
   @if (periodError) { <div class="error-box" role="alert">{{ periodError }} <button nz-button (click)="loadPeriods()">{{ 'INDIVIDUAL_KPI.RETRY' | translate }}</button></div> }
   @if (periodsReady && periodId === null) { <p class="notice">{{ (periods.length ? 'FORM_VALIDATION.SELECT_PERIOD' : 'REVIEW_FEEDBACK.NO_PERIODS') | translate }}</p> }

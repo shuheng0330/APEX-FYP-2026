@@ -1,9 +1,9 @@
+import { ReviewPeriodPickerComponent } from '../../components/review-period-picker/review-period-picker.component';
 import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { forkJoin, finalize } from 'rxjs';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
@@ -16,7 +16,7 @@ import { KpiRevisionPanelComponent } from './kpi-revision-panel.component';
 import { notificationTarget } from '../../services/notification-navigation';
 import { NotificationTargetComponent } from '../../components/notification-bell/notification-target.component';
 @Component({
-  standalone: true, imports: [CommonModule, FormsModule, TranslateModule, NzButtonModule, NzSelectModule, NzModalModule, NzDrawerModule, KpiItemEditorComponent, KpiScoringGuideComponent, KpiRevisionPanelComponent, NotificationTargetComponent],
+  standalone: true, imports: [ReviewPeriodPickerComponent, CommonModule, FormsModule, TranslateModule, NzButtonModule, NzModalModule, NzDrawerModule, KpiItemEditorComponent, KpiScoringGuideComponent, KpiRevisionPanelComponent, NotificationTargetComponent],
   styleUrls: ['../annual-review-period/review-period.scss', './kpi-plan.scss'],
   templateUrl: './company-kpi-plan.component.html'
 })

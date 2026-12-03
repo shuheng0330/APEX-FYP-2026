@@ -128,10 +128,10 @@ members, readiness denominators and task pagination. Coverage labels use actual
 saved Job Roles. Setup deep links load the assigned Published edition using the
 authorised period response; global Draft editing remains separate.
 
-Open-period reassignment is design-only. See
-`attitude-configuration-correction-plan.md` for the required audit-table proposal,
-the assessment FK/lock protections, started-record correction options and the
-read-only UAT finding. No update-assignment code or migration belongs to this slice.
+At this historical checkpoint, Open-period reassignment was design-only.
+The subsequent implemented scope and safeguards are described below under
+Controlled Reassignment and UAT Deployment. Earlier design notes are preserved
+privately as FYP evidence and are not part of the source checkout.
 
 Verification logs/builds are isolated in `frontend/docs/attitude-coverage-review`.
 Backend/provider calls in tests are mocked. Development/UAT assignments and
@@ -196,10 +196,10 @@ validation remains enabled. No assignment, assessment, closure, permission or AI
 generation was submitted/seeded during deployment. The disposable test cluster
 was stopped; development processes stayed unchanged. No commit or push.
 
-The exact stakeholder steps and current fixture limitations are in
-`attitude-configuration-manual-uat.md`. In particular, period 5 is correction-
-eligible, but no existing Open period is fully closure-ready. Use a fresh short
-disposable period for the positive Close test after completing its entire roster.
+The manual test guide for this historical checkpoint is preserved privately.
+Its fixture-specific IDs, ports and readiness observations are not current setup
+instructions. For stakeholder testing, obtain the current approved guide from
+the project team; do not reuse old fixtures or assume they are closure-ready.
 
 ## Attitude Selection and Setup Navigation - 9 November 2026
 

@@ -74,7 +74,18 @@ describe('Team Reviews', () => {
     await component.changePeriod(2); expect(component.selectedPeriod?.status).toBe('CLOSED');
     component.selectTab('assessments'); component.selectTab('reviews'); component.loadPeriods();
     expect(component.periodId).toBe(2);
-    expect(fixture.nativeElement.querySelectorAll('nz-select').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('app-review-period-picker').length).toBe(1);
+  });
+  it('does not change the queue until a historical period is selected from search', async () => {
+    fixture.nativeElement.querySelector('#team-review-period').click(); fixture.detectChanges(); await fixture.whenStable();
+    const search = document.querySelector<HTMLInputElement>('.period-popup input')!;
+    search.value = '2027'; search.dispatchEvent(new Event('input', { bubbles: true })); fixture.detectChanges();
+    expect(component.periodId).toBe(1);
+    expect(periods.periods).toHaveBeenCalledTimes(1);
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(component.periodId).toBe(2);
+    expect(component.selectedPeriod?.status).toBe('CLOSED');
   });
   it('does not show unrelated queues when no default period exists', () => {
     periods.periods.and.returnValue(of({ periods: component.periods, defaultPeriodId: null }));
@@ -85,7 +96,7 @@ describe('Team Reviews', () => {
     auth.hasRole.and.returnValue(true); component.selectTab('assessments'); await fixture.whenStable(); fixture.detectChanges();
     const child = component.assessmentWorkspace!;
     expect(child.periodId).toBe(1); expect(child.sharedPeriod).toBeTrue();
-    expect(fixture.nativeElement.querySelectorAll('nz-select').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('app-review-period-picker').length).toBe(1);
     const leave = spyOn(child, 'canLeave').and.returnValue(Promise.resolve(false));
     await component.changePeriod(2); expect(component.periodId).toBe(1);
     leave.and.returnValue(Promise.resolve(true)); await component.changePeriod(2); fixture.detectChanges();
@@ -193,7 +204,7 @@ describe('Team Reviews', () => {
     component.selectTab('revisions'); await fixture.whenStable(); fixture.detectChanges();
     expect(component.revisionWorkspace?.superiorOnly).toBeTrue(); expect(component.revisionWorkspace?.sharedPeriod).toBeTrue();
     expect(revisions.list).toHaveBeenCalledWith(1, 'INDIVIDUAL');
-    expect(fixture.nativeElement.querySelectorAll('.team-period-selector nz-select').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.team-period-selector app-review-period-picker').length).toBe(1);
     expect(fixture.nativeElement.querySelector('app-kpi-revisions .plan-picker')?.textContent).not.toContain('2028 Annual Review');
     await component.changePeriod(2); fixture.detectChanges(); expect(revisions.list).toHaveBeenCalledWith(2, 'INDIVIDUAL');
   });

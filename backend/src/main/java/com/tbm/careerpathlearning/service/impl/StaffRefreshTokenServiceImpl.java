@@ -54,8 +54,16 @@ public class StaffRefreshTokenServiceImpl implements StaffRefreshTokenService {
     }
 
     @Override
+    @Transactional
     public Optional<StaffRefreshTokenDto> getStaffRefreshTokenByToken(String token) {
         return staffRefreshTokenRepository.getByToken(token).map(appMapper::toDto);
+    }
+
+    @Override
+    @Transactional
+    public void revokeByToken(String token) {
+        // Keep the row: subsequent logins replace its token.
+        staffRefreshTokenRepository.revokeByToken(token);
     }
 
     @Override

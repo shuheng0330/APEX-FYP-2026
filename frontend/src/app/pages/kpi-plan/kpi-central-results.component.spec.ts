@@ -108,7 +108,7 @@ describe('Central KPI results', () => {
     const context: HTMLElement = fixture.nativeElement.querySelector('.context-card');
     const labels = [...context.querySelectorAll<HTMLLabelElement>('.context-grid label')];
     expect(labels.map(label => label.htmlFor)).toEqual(['central-result-period', 'central-result-version', 'central-result-checkpoint']);
-    expect(context.querySelectorAll('.context-grid nz-select').length).toBe(3);
+    expect(context.querySelectorAll('.context-grid nz-select, .context-grid app-review-period-picker').length).toBe(3);
     const summary = context.querySelector('.context-summary')!;
     expect(summary.querySelectorAll('dt').length).toBe(4);
     expect(summary.textContent).toContain('KPI_RESULTS.PERIOD_STATUS');
@@ -122,7 +122,7 @@ describe('Central KPI results', () => {
 
   it('keeps period switching available when no eligible plan exists and hides the Company guide for Department results', () => {
     page.options = []; fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('nz-select[nzId="central-result-period"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-review-period-picker #central-result-period')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('nz-select[nzId="central-result-version"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('KPI_RESULTS.NO_PLAN_TITLE');
     page.level = 'DEPARTMENT'; page.options = [{ planVersionId: 2, versionNumber: 1, level: 'DEPARTMENT', departmentId: 3,

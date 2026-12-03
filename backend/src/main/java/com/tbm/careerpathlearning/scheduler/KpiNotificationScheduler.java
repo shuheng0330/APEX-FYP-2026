@@ -2,6 +2,7 @@ package com.tbm.careerpathlearning.scheduler;
 
 import com.tbm.careerpathlearning.service.KpiNotificationScheduleService;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.LocalTime;
 
 @Component
+@ConditionalOnProperty(name = "annual-kpi.notification-scheduler.enabled", havingValue = "true", matchIfMissing = true)
 public class KpiNotificationScheduler {
     private final KpiNotificationScheduleService service;
     private final Clock clock;

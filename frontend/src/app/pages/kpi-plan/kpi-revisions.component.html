@@ -4,9 +4,7 @@
   <div class="revision-heading-actions">
   @if (!sharedPeriod) {
   <div class="field"><label for="revision-period">{{ 'KPI_PLAN.PERIOD' | translate }}</label>
-    <nz-select nzId="revision-period" class="plan-picker" [ngModel]="periodId" (ngModelChange)="changePeriod($event)" [nzDisabled]="locked">
-      @for (period of periods; track period.id) { <nz-option [nzValue]="period.id" [nzLabel]="period.name + ' (' + ('REVIEW_PERIOD.STATUS.' + period.status | translate) + ')'" /> }
-    </nz-select>
+    <app-review-period-picker inputId="revision-period" class="plan-picker" [value]="periodId" (valueChange)="$event !== null && changePeriod($event)" [disabled]="locked" [periods]="periods" statusStyle="parentheses" />
   </div>
   }
   <app-kpi-revision-guide />
